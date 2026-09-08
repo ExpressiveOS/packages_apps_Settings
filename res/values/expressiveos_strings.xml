@@ -188,6 +188,7 @@
     <string name="force_lte_ca_title">Carrier aggregation</string>
     <string name="game_space_summary">Enhance your gaming experience</string>
     <string name="game_space_title">Game space</string>
+    <string name="gesture_bar_category_title">Bottom of the screen</string>
     <string name="gesture_wake">Fully wake</string>
     <string name="gesture_wake_ambient">Show Ambient</string>
     <string name="hardware_codename">Codename</string>
@@ -203,6 +204,8 @@
     <string name="incall_vibrate_connect_title">Vibrate on connect</string>
     <string name="incall_vibrate_disconnect_title">Vibrate on disconnect</string>
     <string name="incall_vibration_category">In-call vibration options</string>
+    <string name="keyboard_space_summary">Keep the row below the keyboard with the buttons to hide or switch it</string>
+    <string name="keyboard_space_title">Space under keyboard</string>
     <string name="local_app_backup_restore_summary">Save APKs and app data as normal tar archives in internal storage</string>
     <string name="local_app_backup_restore_title">Local app backup and restore</string>
     <string name="lock_screen_auto_pin_confirm_summary_custom">Unlock automatically if you input a correct PIN. This is slightly less secure than tapping Enter to confirm.</string>

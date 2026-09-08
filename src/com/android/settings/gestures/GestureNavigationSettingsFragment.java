@@ -17,6 +17,7 @@
 package com.android.settings.gestures;
 
 import android.app.settings.SettingsEnums;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
@@ -26,6 +27,9 @@ import android.provider.Settings;
 import android.view.Display;
 import android.view.WindowManager;
 
+import androidx.preference.Preference;
+
+import com.android.internal.util.expressiveos.Utils;
 import com.android.settings.R;
 import com.android.settings.dashboard.DashboardFragment;
 import com.android.settings.search.BaseSearchIndexProvider;
@@ -53,6 +57,10 @@ public class GestureNavigationSettingsFragment extends DashboardFragment {
     private static final String LEFT_EDGE_SEEKBAR_KEY = "gesture_left_back_sensitivity";
     private static final String RIGHT_EDGE_SEEKBAR_KEY = "gesture_right_back_sensitivity";
     private static final String GESTURE_TUTORIAL_KEY = "assistant_gesture_navigation_tutorial";
+    private static final String SHOW_IME_SPACE_KEY = "sysui_show_nav_bar_ime";
+
+    private static final String IME_NAV_BAR_SPACE_OVERLAY =
+            "com.android.systemui.overlay.imenavbarspace";
     final Intent mLaunchTutorialIntent =  new Intent(ACTION_GESTURE_SANDBOX)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra("use_tutorial_menu", true);
@@ -88,6 +96,7 @@ public class GestureNavigationSettingsFragment extends DashboardFragment {
         initSliderPreference(LEFT_EDGE_SEEKBAR_KEY);
         initSliderPreference(RIGHT_EDGE_SEEKBAR_KEY);
         initTutorialButton();
+        initImeSpacePreference();
     }
 
     @Override
@@ -137,6 +146,28 @@ public class GestureNavigationSettingsFragment extends DashboardFragment {
         }
         pref.setOnClickListener(preference -> {
             startActivity(mLaunchTutorialIntent);
+        });
+    }
+
+    private static String getRecentsPackageName(Context context) {
+        final ComponentName recents = ComponentName.unflattenFromString(context.getString(
+                com.android.internal.R.string.config_recentsComponentName));
+        return recents != null ? recents.getPackageName() : null;
+    }
+
+    private void initImeSpacePreference() {
+        final Preference pref = getPreferenceScreen().findPreference(SHOW_IME_SPACE_KEY);
+        pref.setOnPreferenceChangeListener((preference, newValue) -> {
+            final Context appContext = getContext().getApplicationContext();
+            Utils.toggleOverlay(appContext, IME_NAV_BAR_SPACE_OVERLAY, !(Boolean) newValue,
+                    true /* highestPriority */);
+
+            // The taskbar reads the overlaid value only when it starts.
+            final String recentsPackage = getRecentsPackageName(appContext);
+            if (recentsPackage != null) {
+                Utils.restartApp(recentsPackage, appContext);
+            }
+            return true;
         });
     }
 
