@@ -18,12 +18,17 @@ package com.android.settings.gestures;
 
 import android.app.settings.SettingsEnums;
 import android.content.ComponentName;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.UserHandle;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.view.Display;
 import android.view.WindowManager;
 
@@ -162,13 +167,46 @@ public class GestureNavigationSettingsFragment extends DashboardFragment {
             Utils.toggleOverlay(appContext, IME_NAV_BAR_SPACE_OVERLAY, !(Boolean) newValue,
                     true /* highestPriority */);
 
-            // The taskbar reads the overlaid value only when it starts.
+            // The taskbar and the keyboard read the overlaid value only when they start.
             final String recentsPackage = getRecentsPackageName(appContext);
             if (recentsPackage != null) {
                 Utils.restartApp(recentsPackage, appContext);
             }
+            restartCurrentIme(appContext);
             return true;
         });
+    }
+
+    private static void restartCurrentIme(Context appContext) {
+        final ContentResolver resolver = appContext.getContentResolver();
+        final String currentIme = Settings.Secure.getStringForUser(resolver,
+                Settings.Secure.DEFAULT_INPUT_METHOD, UserHandle.USER_CURRENT);
+        final String currentSubtype = Settings.Secure.getStringForUser(resolver,
+                Settings.Secure.SELECTED_INPUT_METHOD_SUBTYPE, UserHandle.USER_CURRENT);
+        final ComponentName imeComponent = currentIme != null
+                ? ComponentName.unflattenFromString(currentIme) : null;
+        if (imeComponent == null) {
+            return;
+        }
+
+        Utils.restartApp(imeComponent.getPackageName(), appContext);
+
+        // Stopping the active IME can make the system fall back to another one, so put the
+        // previous IME and subtype back once it has had time to restart.
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            final String nowIme = Settings.Secure.getStringForUser(resolver,
+                    Settings.Secure.DEFAULT_INPUT_METHOD, UserHandle.USER_CURRENT);
+            if (!TextUtils.equals(nowIme, currentIme)) {
+                Settings.Secure.putStringForUser(resolver,
+                        Settings.Secure.DEFAULT_INPUT_METHOD, currentIme,
+                        UserHandle.USER_CURRENT);
+                if (currentSubtype != null) {
+                    Settings.Secure.putStringForUser(resolver,
+                            Settings.Secure.SELECTED_INPUT_METHOD_SUBTYPE, currentSubtype,
+                            UserHandle.USER_CURRENT);
+                }
+            }
+        }, 1000);
     }
 
     private boolean isGestureTutorialAvailable() {
