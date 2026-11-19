@@ -48,21 +48,30 @@ android_library {
     srcs: [
         "src/**/*.java",
         "src/**/*.kt",
+        "src/**/*.aidl",
+        "Evolver/src/**/*.java",
+        "Evolver/src/**/*.kt",
     ],
     exclude_srcs: [
     ],
     javac_shard_size: 50,
     use_resource_processor: true,
+
     resource_dirs: [
         "res",
         "res-export", // for external usage
         "res-product",
+        "Evolver/res",
     ],
+
+    asset_dirs: ["Evolver/assets"],
+
     optional_uses_libs: ["com.android.extensions.appfunctions"],
     static_libs: [
         // External dependencies
         "androidx.compose.runtime_runtime-livedata",
         "androidx.credentials_credentials",
+        "androidx.dynamicanimation_dynamicanimation",
         "androidx.lifecycle_lifecycle-livedata-ktx",
         "androidx.navigation_navigation-fragment-ktx",
         "androidx.slice_slice-builders",
@@ -91,6 +100,8 @@ android_library {
         "com.android.webapp.flags-aconfig-exported-java",
         "com_android_server_accessibility_flags_lib",
         "connectivity_flags_lib",
+        "glide",
+        "net-utils-framework-common",
         "notification_flags_lib",
         "securebox",
         "//frameworks/libs/systemui:com_android_systemui_shared_flags_lib",
@@ -130,6 +141,17 @@ android_library {
         "device-state-schema",
         "dynamiccolors",
         "com.android.text.flags-aconfig-java",
+
+        // ExpressiveOS dependencies
+        "vendor.expressiveos.touch-V1-java",
+        "androidx.room_room-runtime",
+
+        // Axion dependencies
+        "ax_compose",
+        "tensorflowlite_java",
+        "tflite_support_java",
+        "tensorflow-lite-gpu",
+        "tensorflow-lite-gpu-api",
     ],
 
     plugins: [
@@ -223,6 +245,14 @@ android_app {
         "android.location.flags-aconfig",
         "android.view.accessibility.flags-aconfig",
     ],
+    use_embedded_native_libs: true,
+    jni_libs: [
+        "libtensorflowlite_jni",
+        "libtensorflowlite_gpu_jni",
+    ],
+    aaptflags: [
+        "-0 .tflite",
+    ],
 }
 
 android_library_import {
@@ -249,4 +279,9 @@ filegroup {
     name: "Settings-stable-keys-src",
     srcs: ["src/com/android/settings/contract/StableKeyContract.kt"],
     visibility: ["//visibility:public"],
+}
+
+android_library_import {
+    name: "glide",
+    aars: ["libs/glide-4.16.0.aar"],
 }

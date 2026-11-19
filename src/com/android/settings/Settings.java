@@ -519,6 +519,10 @@ public class Settings extends SettingsActivity {
         /* empty */
     }
 
+    public static class AppLockSettingsActivity extends SettingsActivity {
+        /* empty */
+    }
+
     public static class UsageAccessSettingsActivity extends SettingsActivity {
         /* empty */
     }
@@ -1197,6 +1201,8 @@ public class Settings extends SettingsActivity {
     }
 
     // Top level categories for new IA
+    public static class ExpressiveStudioActivity extends SettingsActivity {}
+
     public static class NetworkDashboardActivity extends SettingsActivity {
         private static final String TAG = "NetworkDashboardActivity";
 
@@ -1487,4 +1493,13 @@ public class Settings extends SettingsActivity {
     public static class PersonalContextSettingsActivity extends SettingsActivity {
         /* empty */
     }
+
+    /** ExpressiveOS additions */
+    public static class PrivateDnsSettingsActivity extends SettingsActivity { /* empty */ }
+
+    public static class SmartPixelsActivity extends SettingsActivity {}
+
+    public static class DevRunningServicesActivity extends SettingsActivity { /* empty */ }
+
+    public static class ScreenRefreshRateActivity extends SettingsActivity {}
 }
