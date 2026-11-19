@@ -105,6 +105,7 @@ import com.android.settings.security.screenlock.AutoPinConfirmPreferenceControll
 import com.android.settings.security.screenlock.LockAfterTimeoutPreferenceController;
 import com.android.settings.security.screenlock.PatternVisiblePreferenceController;
 import com.android.settings.security.screenlock.PinPrivacyPreferenceController;
+import com.android.settings.security.screenlock.PinScramblePreferenceController;
 import com.android.settings.security.screenlock.PowerButtonInstantLockPreferenceController;
 import com.android.settingslib.RestrictedPreference;
 import com.android.settingslib.core.AbstractPreferenceController;
@@ -821,6 +822,8 @@ public class ChooseLockGeneric extends SettingsActivity {
 
             mUnlockSettingsControllers.add(mPatternVisiblePreferenceController);
             mUnlockSettingsControllers.add(mPinPrivacyPreferenceController);
+            mUnlockSettingsControllers.add(new PinScramblePreferenceController(
+                    getContext(), mUserId, mLockPatternUtils));
             mUnlockSettingsControllers.add(mPowerButtonInstantLockPreferenceController);
             mUnlockSettingsControllers.add(mLockAfterTimeoutPreferenceController);
             mUnlockSettingsControllers.add(mAutoPinConfirmPreferenceController);
