@@ -70,6 +70,12 @@
         settings:controller="com.android.settings.gestures.TapScreenGesturePreferenceController" />
 
     <Preference
+        android:key="gesture_double_tap_ambient_summary"
+        android:title="@string/doze_double_tap_title"
+        android:fragment="com.android.settings.gestures.DoubleTapAmbientSettings"
+        settings:controller="com.android.settings.gestures.DoubleTapAmbientSettingsPreferenceController" />
+
+    <Preference
         android:key="gesture_double_tap_screen_input_summary"
         android:title="@string/ambient_display_title"
         android:fragment="com.android.settings.gestures.DoubleTapScreenSettings"
