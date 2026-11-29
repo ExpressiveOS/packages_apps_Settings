@@ -56,8 +56,11 @@ public class BatteryInfoFragment extends DashboardFragment {
     @Override
     public void onActivityCreated(Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
-        mFooterPreference.setVisible(
-                getContext().getResources().getBoolean(R.bool.config_show_battery_cycle_count));
+        final Context context = getContext();
+        if (mFooterPreference != null && context != null) {
+            mFooterPreference.setVisible(
+                    context.getResources().getBoolean(R.bool.config_show_battery_cycle_count));
+        }
     }
 
     @Override

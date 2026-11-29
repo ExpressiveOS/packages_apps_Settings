@@ -41,7 +41,6 @@ class DarkModeBlackThemeStorage(private val context: Context) :
             Settings.Secure.EOS_BLACK_THEME,
             if (boolValue) 1 else 0,
         )
-        notifyChange(key, PreferenceChangeReason.VALUE)
     }
 
     override fun onFirstObserverAdded() {

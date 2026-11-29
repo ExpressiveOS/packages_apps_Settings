@@ -24,6 +24,7 @@ import android.content.Context;
 import android.os.UserHandle;
 import android.provider.Settings;
 
+import androidx.preference.Preference;
 import androidx.preference.PreferenceScreen;
 import androidx.preference.SwitchPreferenceCompat;
 
@@ -47,14 +48,29 @@ public class BatterySaverRefreshRatePreferenceController extends TogglePreferenc
     public void displayPreference(PreferenceScreen screen) {
         super.displayPreference(screen);
 
+        mPreference = screen.findPreference(getPreferenceKey());
+        if (mPreference != null) {
+            updateExtremeState(mPreference);
+        }
+    }
+
+    @Override
+    public void updateState(Preference preference) {
+        super.updateState(preference);
+        final Preference target = preference != null ? preference : mPreference;
+        if (target != null) {
+            updateExtremeState(target);
+        }
+    }
+
+    private void updateExtremeState(Preference preference) {
         final boolean extremeRefreshRateEnabled =
                 Settings.System.getIntForUser(mContext.getContentResolver(),
-                EXTREME_REFRESH_RATE, 0, UserHandle.USER_CURRENT) == 1;
-        mPreference = screen.findPreference(getPreferenceKey());
-        mPreference.setSummary(extremeRefreshRateEnabled ?
-                R.string.battery_saver_refresh_rate_disabled_summary :
-                R.string.battery_saver_refresh_rate_summary);
-        mPreference.setEnabled(!extremeRefreshRateEnabled);
+                        EXTREME_REFRESH_RATE, 0, UserHandle.USER_CURRENT) == 1;
+        preference.setSummary(extremeRefreshRateEnabled
+                ? R.string.battery_saver_refresh_rate_disabled_summary
+                : R.string.battery_saver_refresh_rate_summary);
+        preference.setEnabled(!extremeRefreshRateEnabled);
     }
 
     @Override
@@ -71,8 +87,8 @@ public class BatterySaverRefreshRatePreferenceController extends TogglePreferenc
 
     @Override
     public int getAvailabilityStatus() {
-        return mHelper.getSupportedRefreshRateList().size() > 1
-                        ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
+        return (mHelper != null && mHelper.getSupportedRefreshRateList().size() > 1)
+                ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
     }
 
     @Override

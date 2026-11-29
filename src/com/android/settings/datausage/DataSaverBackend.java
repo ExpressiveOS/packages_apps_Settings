@@ -84,13 +84,10 @@ public class DataSaverBackend {
     public void setIsAllowlisted(int uid, String packageName, boolean allowlisted) {
         setUidPolicyFlag(uid, POLICY_ALLOW_METERED_BACKGROUND, allowlisted);
         if (allowlisted) {
-            mPolicyManager.addUidPolicy(uid, POLICY_ALLOW_METERED_BACKGROUND);
+            setUidPolicyFlag(uid, POLICY_REJECT_METERED_BACKGROUND, false);
             mMetricsFeatureProvider.action(
                     mContext, SettingsEnums.ACTION_DATA_SAVER_WHITELIST, packageName);
-        } else {
-            mPolicyManager.removeUidPolicy(uid, POLICY_ALLOW_METERED_BACKGROUND);
         }
-        mPolicyManager.removeUidPolicy(uid, POLICY_REJECT_METERED_BACKGROUND);
     }
 
     public boolean isAllowlisted(int uid) {
@@ -113,13 +110,10 @@ public class DataSaverBackend {
     public void setIsDenylisted(int uid, String packageName, boolean denylisted) {
         setUidPolicyFlag(uid, POLICY_REJECT_METERED_BACKGROUND, denylisted);
         if (denylisted) {
-            mPolicyManager.addUidPolicy(uid, POLICY_REJECT_METERED_BACKGROUND);
+            setUidPolicyFlag(uid, POLICY_ALLOW_METERED_BACKGROUND, false);
             mMetricsFeatureProvider.action(
                     mContext, SettingsEnums.ACTION_DATA_SAVER_BLACKLIST, packageName);
-        } else {
-            mPolicyManager.removeUidPolicy(uid, POLICY_REJECT_METERED_BACKGROUND);
         }
-        mPolicyManager.removeUidPolicy(uid, POLICY_ALLOW_METERED_BACKGROUND);
     }
 
     private void loadUidPolicies(int policy) {

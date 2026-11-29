@@ -55,14 +55,15 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -77,16 +78,19 @@ import com.android.internal.logging.nano.MetricsProto
 import com.android.internal.widget.LockPatternView
 import com.android.settings.R
 import com.android.settings.SettingsPreferenceFragment
-import com.android.settingslib.spa.framework.theme.SettingsTheme
+import com.android.settingslib.spa.framework.theme.settingsBackground
+import com.android.settingslib.spa.framework.theme.settingsCardBackground
 import org.expressiveos.settings.fragments.miscellaneous.ExpressiveChoiceRow
 import org.expressiveos.settings.fragments.miscellaneous.ExpressiveDialog
 import org.expressiveos.settings.fragments.miscellaneous.ExpressiveGroup
 import org.expressiveos.settings.fragments.miscellaneous.ExpressiveTextButton
 import org.expressiveos.settings.fragments.miscellaneous.ExpressiveTextField
+import org.expressiveos.settings.fragments.miscellaneous.ExpressiveTheme
 import org.expressiveos.settings.fragments.miscellaneous.expressiveVerticalScroll
 import org.expressiveos.settings.fragments.miscellaneous.radioButtonFocusRing
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
@@ -99,6 +103,7 @@ import com.android.settings.password.ChooseLockSettingsHelper
 class AppLockSubSettingsFragment : SettingsPreferenceFragment() {
 
     private lateinit var authenticateLauncher: ActivityResultLauncher<Intent>
+    private var biometricCancellationSignal: CancellationSignal? = null
     val isAuthenticatedState = mutableStateOf(false)
     val isDeviceSecureState = mutableStateOf(true)
 
@@ -106,6 +111,10 @@ class AppLockSubSettingsFragment : SettingsPreferenceFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            isAuthenticatedState.value =
+                savedInstanceState.getBoolean(STATE_AUTHENTICATED, false)
+        }
 
         authenticateLauncher = registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()
@@ -129,7 +138,7 @@ class AppLockSubSettingsFragment : SettingsPreferenceFragment() {
     ): View = ComposeView(requireContext()).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         setContent {
-            SettingsTheme {
+            ExpressiveTheme {
                 AppLockSubSettingsMainScreen(this@AppLockSubSettingsFragment)
             }
         }
@@ -159,16 +168,31 @@ class AppLockSubSettingsFragment : SettingsPreferenceFragment() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_AUTHENTICATED, isAuthenticatedState.value)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        biometricCancellationSignal?.cancel()
+        biometricCancellationSignal = null
+    }
+
     private fun showBiometricPromptForSettings(userId: Int) {
+        biometricCancellationSignal?.cancel()
+        val signal = CancellationSignal()
+        biometricCancellationSignal = signal
+
         val prompt = BiometricPrompt.Builder(requireContext())
             .setTitle(getString(R.string.app_lock_title))
-            .setSubtitle("Unlock App Lock Settings")
+            .setSubtitle(getString(R.string.app_lock_unlock_subtitle))
             .setNegativeButton(getString(R.string.cancel), requireActivity().mainExecutor) { _, _ -> }
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
             .build()
 
         prompt.authenticate(
-            CancellationSignal(),
+            signal,
             requireActivity().mainExecutor,
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
@@ -177,6 +201,10 @@ class AppLockSubSettingsFragment : SettingsPreferenceFragment() {
                 }
             }
         )
+    }
+
+    companion object {
+        private const val STATE_AUTHENTICATED = "state_app_lock_sub_authenticated"
     }
 }
 
@@ -187,7 +215,15 @@ fun AppLockSubSettingsMainScreen(fragment: AppLockSubSettingsFragment) {
     val isAuthenticated = fragment.isAuthenticatedState.value
 
     if (!isSecure) {
-        return
+        AppLockNotSecureContent {
+            val intent = Intent("android.app.action.SET_NEW_PASSWORD")
+            intent.setPackage(context.packageName)
+            try {
+                fragment.startActivity(intent)
+            } catch (_: ActivityNotFoundException) {
+            } catch (_: SecurityException) {
+            }
+        }
     } else if (!isAuthenticated) {
         val credType = AppLockCredentialUtils.getCredentialType(context, UserHandle.myUserId())
         if (credType != AppLockCredentialUtils.CREDENTIAL_TYPE_DEVICE) {
@@ -196,7 +232,7 @@ fun AppLockSubSettingsMainScreen(fragment: AppLockSubSettingsFragment) {
                 factory = { ctx ->
                     AppLockCustomCredentialView(ctx).apply {
                         setUserId(UserHandle.myUserId())
-                        setAppDetails("App Lock Settings", null)
+                        setAppDetails(fragment.getString(R.string.app_lock_settings_title), null)
                         setOnUnlockListener(object : AppLockCustomCredentialView.OnUnlockListener {
                             override fun onUnlocked() {
                                 fragment.isAuthenticatedState.value = true
@@ -233,8 +269,8 @@ fun AppLockSubSettingsContent(context: Context) {
         )
     }
 
-    var showTimeoutDialog by remember { mutableStateOf(false) }
-    var setupDialogType by remember { mutableIntStateOf(-1) } // 1: PIN, 2: Password, 3: Pattern
+    var showTimeoutDialog by rememberSaveable { mutableStateOf(false) }
+    var setupDialogType by rememberSaveable { mutableIntStateOf(-1) } // 1: PIN, 2: Password, 3: Pattern
 
     val timeoutOptions = remember {
         listOf(
@@ -252,7 +288,7 @@ fun AppLockSubSettingsContent(context: Context) {
             ?: context.getString(R.string.app_lock_timeout_5s)
     }
 
-    Scaffold(containerColor = Color.Transparent) { innerPadding ->
+    Scaffold(containerColor = MaterialTheme.colorScheme.settingsBackground) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -267,7 +303,7 @@ fun AppLockSubSettingsContent(context: Context) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceBright
+                    containerColor = MaterialTheme.colorScheme.settingsCardBackground
                 )
             ) {
                 Row(
@@ -313,7 +349,7 @@ fun AppLockSubSettingsContent(context: Context) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceBright
+                    containerColor = MaterialTheme.colorScheme.settingsCardBackground
                 ),
                 onClick = { showTimeoutDialog = true }
             ) {
@@ -369,7 +405,7 @@ fun AppLockSubSettingsContent(context: Context) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceBright
+                    containerColor = MaterialTheme.colorScheme.settingsCardBackground
                 )
             ) {
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -422,7 +458,7 @@ fun AppLockSubSettingsContent(context: Context) {
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceBright
+                        containerColor = MaterialTheme.colorScheme.settingsCardBackground
                     )
                 ) {
                     Row(
@@ -603,10 +639,10 @@ fun CredentialSetupDialog(
     onDismiss: () -> Unit,
     onSuccess: () -> Unit
 ) {
-    var step by remember { mutableIntStateOf(1) } // 1: Enter, 2: Confirm
-    var firstInput by remember { mutableStateOf("") }
-    var currentInput by remember { mutableStateOf("") }
-    var errorMessage by remember { mutableStateOf("") }
+    var step by rememberSaveable { mutableIntStateOf(1) } // 1: Enter, 2: Confirm
+    var firstInput by rememberSaveable { mutableStateOf("") }
+    var currentInput by rememberSaveable { mutableStateOf("") }
+    var errorMessage by rememberSaveable { mutableStateOf("") }
 
     val titleRes = when (type) {
         AppLockCredentialUtils.CREDENTIAL_TYPE_PIN ->
@@ -676,25 +712,32 @@ fun CredentialSetupDialog(
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
-                            AndroidView(
-                                factory = { ctx ->
-                                    LockPatternView(ctx).apply {
-                                        setOnPatternListener(object : LockPatternView.OnPatternListener {
-                                            override fun onPatternDetected(pattern: MutableList<LockPatternView.Cell>?, inputMode: LockPatternView.InputMode?, patternSize: Byte) {
-                                                if (pattern != null && pattern.size >= 4) {
-                                                    val patternStr = pattern.joinToString("-") { "${it.row},${it.column}" }
-                                                    currentInput = patternStr
-                                                    errorMessage = ""
-                                                } else {
-                                                    setDisplayMode(LockPatternView.DisplayMode.Wrong)
-                                                    errorMessage = "At least 4 dots required"
+                            key(step) {
+                                AndroidView(
+                                    factory = { ctx ->
+                                        LockPatternView(ctx).apply {
+                                            setOnPatternListener(object : LockPatternView.OnPatternListener {
+                                                override fun onPatternDetected(pattern: MutableList<LockPatternView.Cell>?, inputMode: LockPatternView.InputMode?, patternSize: Byte) {
+                                                    if (pattern != null && pattern.size >= 4) {
+                                                        val patternStr = pattern.joinToString("-") { "${it.row},${it.column}" }
+                                                        currentInput = patternStr
+                                                        errorMessage = ""
+                                                    } else {
+                                                        setDisplayMode(LockPatternView.DisplayMode.Wrong)
+                                                        errorMessage = context.getString(R.string.app_lock_pattern_too_short)
+                                                    }
                                                 }
-                                            }
-                                        })
-                                    }
-                                },
-                                modifier = Modifier.fillMaxSize()
-                            )
+                                            })
+                                        }
+                                    },
+                                    update = { view ->
+                                        if (currentInput.isEmpty()) {
+                                            view.clearPattern()
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                         }
                     }
                 }
@@ -704,7 +747,15 @@ fun CredentialSetupDialog(
             ExpressiveTextButton(
                 onClick = {
                     if (currentInput.isEmpty()) {
-                        errorMessage = "Cannot be empty"
+                        errorMessage = context.getString(R.string.app_lock_credential_empty)
+                        return@ExpressiveTextButton
+                    }
+                    if (type == AppLockCredentialUtils.CREDENTIAL_TYPE_PIN && currentInput.length < 4) {
+                        errorMessage = context.getString(R.string.app_lock_pin_too_short)
+                        return@ExpressiveTextButton
+                    }
+                    if (type == AppLockCredentialUtils.CREDENTIAL_TYPE_PASSWORD && currentInput.length < 4) {
+                        errorMessage = context.getString(R.string.app_lock_password_too_short)
                         return@ExpressiveTextButton
                     }
                     if (step == 1) {
@@ -722,7 +773,7 @@ fun CredentialSetupDialog(
                             if (saved) {
                                 onSuccess()
                             } else {
-                                errorMessage = "Failed to save credential"
+                                errorMessage = context.getString(R.string.app_lock_credential_save_failed)
                             }
                         } else {
                             errorMessage = context.getString(R.string.app_lock_credential_mismatch)
@@ -731,7 +782,7 @@ fun CredentialSetupDialog(
                     }
                 }
             ) {
-                Text(if (step == 1) "Next" else "Save")
+                Text(stringResource(if (step == 1) R.string.next_label else R.string.save))
             }
         },
         dismissButton = {

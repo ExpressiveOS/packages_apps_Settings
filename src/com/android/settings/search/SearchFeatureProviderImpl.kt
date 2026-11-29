@@ -40,8 +40,7 @@ open class SearchFeatureProviderImpl : SearchFeatureProvider {
             "ExternalSettingsTrampoline intents must be called with startActivityForResult"
         }
         val isSettingsPackage = callerPackage == context.packageName
-        val isAllowlistedPackage = isSignatureAllowlisted(context, callerPackage) ||
-            callerPackage == "com.google.android.apps.nexuslauncher"
+        val isAllowlistedPackage = isSignatureAllowlisted(context, callerPackage)
 
         if (isSettingsPackage || isAllowlistedPackage || 
             callerPackage == getSettingsIntelligencePkgName(context)) {

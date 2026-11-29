@@ -41,6 +41,9 @@ public class BatteryHealthPreferenceController extends BasePreferenceController 
     @Override
     public CharSequence getSummary() {
         final Intent batteryIntent = BatteryUtils.getBatteryIntent(mContext);
+        if (batteryIntent == null) {
+            return mContext.getString(R.string.battery_health_unknown);
+        }
         final int health =
                 batteryIntent.getIntExtra(
                         BatteryManager.EXTRA_HEALTH, BatteryManager.BATTERY_HEALTH_UNKNOWN);

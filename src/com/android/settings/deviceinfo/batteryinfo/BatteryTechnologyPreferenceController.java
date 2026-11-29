@@ -41,9 +41,12 @@ public class BatteryTechnologyPreferenceController extends BasePreferenceControl
     @Override
     public CharSequence getSummary() {
         final Intent batteryIntent = BatteryUtils.getBatteryIntent(mContext);
+        if (batteryIntent == null) {
+            return mContext.getText(R.string.battery_technology_not_available);
+        }
         final String technology = batteryIntent.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY);
 
-        return technology != null
+        return (technology != null && !technology.isEmpty())
                 ? technology
                 : mContext.getText(R.string.battery_technology_not_available);
     }

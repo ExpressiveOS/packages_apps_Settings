@@ -35,12 +35,14 @@ public class HighTouchSensitivityPreferenceController extends TogglePreferenceCo
             }
             mGloveMode = null;
         }
-        if (!ServiceManager.isDeclared(SERVICE_NAME)) {
-            return null;
-        }
         try {
-            IBinder binder = ServiceManager.waitForDeclaredService(SERVICE_NAME);
-            mGloveMode = IGloveMode.Stub.asInterface(binder);
+            if (!ServiceManager.isDeclared(SERVICE_NAME)) {
+                return null;
+            }
+            IBinder binder = ServiceManager.checkService(SERVICE_NAME);
+            if (binder != null) {
+                mGloveMode = IGloveMode.Stub.asInterface(binder);
+            }
         } catch (SecurityException e) {
             Log.w(TAG, "Unable to bind " + SERVICE_NAME, e);
         }
@@ -49,9 +51,14 @@ public class HighTouchSensitivityPreferenceController extends TogglePreferenceCo
 
     @Override
     public int getAvailabilityStatus() {
-        return ServiceManager.isDeclared(SERVICE_NAME)
-                ? AVAILABLE
-                : UNSUPPORTED_ON_DEVICE;
+        try {
+            return ServiceManager.isDeclared(SERVICE_NAME)
+                    ? AVAILABLE
+                    : UNSUPPORTED_ON_DEVICE;
+        } catch (SecurityException e) {
+            Log.w(TAG, "Unable to query declared service " + SERVICE_NAME, e);
+            return UNSUPPORTED_ON_DEVICE;
+        }
     }
 
     @Override

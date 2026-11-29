@@ -56,9 +56,10 @@ public class BatteryDesignCapacityPreferenceController extends BasePreferenceCon
      * Returns 0 when the device reports none. Shared with the Model page.
      */
     public static int getDesignCapacityMah(Context context) {
-        Intent batteryIntent = BatteryUtils.getBatteryIntent(context);
-        int designCapacityUah =
-                batteryIntent.getIntExtra(BatteryManager.EXTRA_DESIGN_CAPACITY, -1);
+        final Intent batteryIntent = BatteryUtils.getBatteryIntent(context);
+        int designCapacityUah = batteryIntent != null
+                ? batteryIntent.getIntExtra(BatteryManager.EXTRA_DESIGN_CAPACITY, -1)
+                : -1;
         if (designCapacityUah <= 0) {
             final PowerProfile profile = new PowerProfile(context);
             designCapacityUah = (int) profile.getBatteryCapacity() * 1000;

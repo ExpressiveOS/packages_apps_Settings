@@ -20,6 +20,7 @@ package com.android.settings.security
 
 import android.app.Activity
 import android.app.KeyguardManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -80,7 +81,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
@@ -94,6 +94,7 @@ import com.android.settings.search.BaseSearchIndexProvider
 import com.android.settings.widget.scrollbar
 import com.android.settingslib.search.SearchIndexable
 import com.android.settingslib.search.SearchIndexableRaw
+import com.android.settingslib.spa.framework.theme.settingsBackground
 import com.android.settingslib.spa.framework.theme.settingsCardBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -115,6 +116,7 @@ import com.android.internal.app.AppLockCustomCredentialView
 class AppLockSettingsFragment : SettingsPreferenceFragment() {
 
     private lateinit var authenticateLauncher: ActivityResultLauncher<Intent>
+    private var biometricCancellationSignal: CancellationSignal? = null
     val isAuthenticatedState = mutableStateOf(false)
     val isDeviceSecureState = mutableStateOf(true)
 
@@ -122,6 +124,10 @@ class AppLockSettingsFragment : SettingsPreferenceFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            isAuthenticatedState.value =
+                savedInstanceState.getBoolean(STATE_AUTHENTICATED, false)
+        }
 
         authenticateLauncher = registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()
@@ -175,7 +181,22 @@ class AppLockSettingsFragment : SettingsPreferenceFragment() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_AUTHENTICATED, isAuthenticatedState.value)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        biometricCancellationSignal?.cancel()
+        biometricCancellationSignal = null
+    }
+
     private fun showBiometricPromptForSettings(userId: Int) {
+        biometricCancellationSignal?.cancel()
+        val signal = CancellationSignal()
+        biometricCancellationSignal = signal
+
         val prompt = BiometricPrompt.Builder(requireContext())
             .setTitle(getString(R.string.app_lock_title))
             .setSubtitle(getString(R.string.app_lock_unlock_subtitle))
@@ -184,7 +205,7 @@ class AppLockSettingsFragment : SettingsPreferenceFragment() {
             .build()
 
         prompt.authenticate(
-            CancellationSignal(),
+            signal,
             requireActivity().mainExecutor,
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
@@ -196,9 +217,14 @@ class AppLockSettingsFragment : SettingsPreferenceFragment() {
     }
 
     companion object {
+        private const val STATE_AUTHENTICATED = "state_app_lock_authenticated"
+
         @JvmField
         val SEARCH_INDEX_DATA_PROVIDER: BaseSearchIndexProvider =
             object : BaseSearchIndexProvider() {
+                override fun isPageSearchEnabled(context: Context): Boolean =
+                    android.security.Flags.appLockApis() && android.security.Flags.appLockCore()
+
                 override fun getRawDataToIndex(
                     context: Context,
                     enabled: Boolean,
@@ -226,7 +252,11 @@ fun AppLockSettingsMainScreen(fragment: AppLockSettingsFragment) {
         AppLockNotSecureContent {
             val intent = Intent("android.app.action.SET_NEW_PASSWORD")
             intent.setPackage(fragment.requireContext().packageName)
-            fragment.startActivity(intent)
+            try {
+                fragment.startActivity(intent)
+            } catch (_: ActivityNotFoundException) {
+            } catch (_: SecurityException) {
+            }
         }
     } else if (!isAuthenticated) {
         val credType = AppLockCredentialUtils.getCredentialType(fragment.requireContext(), UserHandle.myUserId())
@@ -367,7 +397,7 @@ fun AppLockSettingsContent(
 
     val lockedCount = allApps.count { it.isEnabled }
 
-    Scaffold(containerColor = Color.Transparent) { innerPadding ->
+    Scaffold(containerColor = MaterialTheme.colorScheme.settingsBackground) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()

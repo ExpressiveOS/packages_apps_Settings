@@ -16,6 +16,7 @@
 
 package com.android.settings.biometrics.face;
 
+import android.animation.ValueAnimator;
 import android.app.settings.SettingsEnums;
 import android.content.ComponentName;
 import android.content.res.Configuration;
@@ -105,13 +106,26 @@ public class FaceEnrollFoldPage extends BiometricEnrollBase implements FoldProvi
     protected void onResume() {
         super.onResume();
         setKeepScreenOn(true);
+        mHandler.removeCallbacks(mTimeoutRunnable);
         mHandler.postDelayed(mTimeoutRunnable, POSTURE_GUIDANCE_TIMEOUT_MS);
+        if (mIllustrationLottie != null) {
+            if (ValueAnimator.areAnimatorsEnabled()) {
+                mIllustrationLottie.resumeAnimation();
+            } else {
+                mIllustrationLottie.pauseAnimation();
+                mIllustrationLottie.setProgress(0f);
+            }
+        }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         setKeepScreenOn(false);
+        mHandler.removeCallbacks(mTimeoutRunnable);
+        if (mIllustrationLottie != null) {
+            mIllustrationLottie.pauseAnimation();
+        }
     }
 
     @Override
@@ -197,7 +211,11 @@ public class FaceEnrollFoldPage extends BiometricEnrollBase implements FoldProvi
         LottieColorUtils.applyDynamicColors(getApplicationContext(), mIllustrationLottie);
         mIllustrationLottie.setAnimation(R.raw.face_posture_guidance_lottie);
         mIllustrationLottie.setVisibility(View.VISIBLE);
-        mIllustrationLottie.playAnimation();
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            mIllustrationLottie.playAnimation();
+        } else {
+            mIllustrationLottie.setProgress(0f);
+        }
 
         mFooterBarMixin = layout.getMixin(FooterBarMixin.class);
         mFooterBarMixin.setSecondaryButton(new FooterButton.Builder(this)

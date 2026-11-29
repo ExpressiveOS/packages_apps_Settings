@@ -19,6 +19,7 @@ package com.android.settings.display;
 import static android.provider.Settings.System.MIN_REFRESH_RATE;
 
 import android.content.Context;
+import android.hardware.display.DisplayManager;
 import android.provider.Settings;
 import android.view.Display;
 
@@ -48,16 +49,22 @@ public class MinRefreshRatePreferenceController extends BasePreferenceController
         super(context, KEY_MIN_REFRESH_RATE);
 
         if (mContext.getResources().getBoolean(R.bool.config_show_min_refresh_rate_switch)) {
-            Display.Mode mode = mContext.getDisplay().getMode();
-            Display.Mode[] modes = mContext.getDisplay().getSupportedModes();
-            Arrays.sort(modes, (mode1, mode2) ->
-                Float.compare(mode2.getRefreshRate(), mode1.getRefreshRate()));
-            for (Display.Mode m : modes) {
-                if (m.getPhysicalWidth() == mode.getPhysicalWidth() &&
-                        m.getPhysicalHeight() == mode.getPhysicalHeight()) {
-                    mEntries.add(String.format("%.02fHz", m.getRefreshRate())
-                            .replaceAll("[\\.,]00", ""));
-                    mValues.add(String.format(Locale.US, "%.02f", m.getRefreshRate()));
+            final DisplayManager dm = mContext.getSystemService(DisplayManager.class);
+            final Display display = dm != null ? dm.getDisplay(Display.DEFAULT_DISPLAY) : null;
+            if (display != null) {
+                Display.Mode mode = display.getMode();
+                Display.Mode[] modes = display.getSupportedModes();
+                if (mode != null && modes != null) {
+                    Arrays.sort(modes, (mode1, mode2) ->
+                            Float.compare(mode2.getRefreshRate(), mode1.getRefreshRate()));
+                    for (Display.Mode m : modes) {
+                        if (m.getPhysicalWidth() == mode.getPhysicalWidth() &&
+                                m.getPhysicalHeight() == mode.getPhysicalHeight()) {
+                            mEntries.add(String.format("%.02fHz", m.getRefreshRate())
+                                    .replaceAll("[\\.,]00", ""));
+                            mValues.add(String.format(Locale.US, "%.02f", m.getRefreshRate()));
+                        }
+                    }
                 }
             }
         }
@@ -76,29 +83,46 @@ public class MinRefreshRatePreferenceController extends BasePreferenceController
     @Override
     public void displayPreference(PreferenceScreen screen) {
         mListPreference = screen.findPreference(getPreferenceKey());
-        mListPreference.setEntries(mEntries.toArray(new String[mEntries.size()]));
-        mListPreference.setEntryValues(mValues.toArray(new String[mValues.size()]));
+        if (mListPreference != null) {
+            mListPreference.setEntries(mEntries.toArray(new String[0]));
+            mListPreference.setEntryValues(mValues.toArray(new String[0]));
+        }
 
         super.displayPreference(screen);
     }
 
     @Override
     public void updateState(Preference preference) {
+        final ListPreference listPref = (preference instanceof ListPreference)
+                ? (ListPreference) preference : mListPreference;
+        if (listPref == null) {
+            return;
+        }
+        final CharSequence[] entries = listPref.getEntries();
+        if (entries == null || entries.length == 0) {
+            return;
+        }
         final float currentValue = Settings.System.getFloat(mContext.getContentResolver(),
                 MIN_REFRESH_RATE, 60.00f);
-        int index = mListPreference.findIndexOfValue(
+        int index = listPref.findIndexOfValue(
                 String.format(Locale.US, "%.02f", currentValue));
-        if (index < 0) index = 0;
-        mListPreference.setValueIndex(index);
-        mListPreference.setSummary(mListPreference.getEntries()[index]);
+        if (index < 0 || index >= entries.length) {
+            index = 0;
+        }
+        listPref.setValueIndex(index);
+        listPref.setSummary(entries[index]);
     }
 
     @Override
     public boolean onPreferenceChange(Preference preference, Object newValue) {
-        Settings.System.putFloat(mContext.getContentResolver(), MIN_REFRESH_RATE,
-                Float.valueOf((String) newValue));
+        final float rate;
+        try {
+            rate = Float.parseFloat(String.valueOf(newValue));
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        Settings.System.putFloat(mContext.getContentResolver(), MIN_REFRESH_RATE, rate);
         updateState(preference);
         return true;
     }
-
 }

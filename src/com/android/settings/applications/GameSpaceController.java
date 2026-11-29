@@ -17,12 +17,14 @@
 
 package com.android.settings.applications;
 
-import android.content.Context;
-import android.content.pm.PackageManager;
-import android.content.Intent;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.UserHandle;
 import android.text.TextUtils;
+import android.util.Log;
 
 import androidx.preference.Preference;
 
@@ -61,7 +63,12 @@ public class GameSpaceController extends BasePreferenceController {
 
         Intent intent = settingsIntent();
         intent.putExtra("referer", this.getClass().getCanonicalName());
-        mContext.startActivityAsUser(intent, UserHandle.CURRENT);
-        return true;
+        try {
+            mContext.startActivityAsUser(intent, UserHandle.CURRENT);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Log.w("GameSpaceController", "Unable to launch GameSpace settings", e);
+            return false;
+        }
     }
 }

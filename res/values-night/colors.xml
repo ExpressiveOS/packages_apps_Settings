@@ -124,5 +124,15 @@
     <color name="sc_materialColorSurfaceContainer">@android:color/system_surface_container_dark</color>
     <color name="sc_materialColorOutline">@android:color/system_outline_dark</color>
     <color name="sc_materialColorOutlineVariant">@android:color/system_outline_variant_dark</color>
+
+    <!-- Setup compat footer primary button colors -->
+    <color name="setup_compat_footer_primary_button_bg_color">@*android:color/system_primary_dark</color>
+    <color name="setup_compat_footer_primary_button_text_color">@*android:color/system_on_primary_dark</color>
+
+    <!-- Face enrollment progress colors -->
+    <color name="face_enroll_progress">@android:color/system_primary_dark</color>
+    <color name="face_enroll_success">#81c784</color>
+    <color name="face_enroll_warning">#ffb74d</color>
+    <color name="face_enroll_error">@android:color/system_error_dark</color>
 </resources>
 

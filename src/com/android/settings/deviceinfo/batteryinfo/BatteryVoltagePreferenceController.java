@@ -46,6 +46,9 @@ public class BatteryVoltagePreferenceController extends BasePreferenceController
     @Override
     public CharSequence getSummary() {
         final Intent batteryIntent = BatteryUtils.getBatteryIntent(mContext);
+        if (batteryIntent == null) {
+            return mContext.getText(R.string.battery_voltage_not_available);
+        }
         final int voltageMillivolts = batteryIntent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1);
 
         if (voltageMillivolts > 0) {

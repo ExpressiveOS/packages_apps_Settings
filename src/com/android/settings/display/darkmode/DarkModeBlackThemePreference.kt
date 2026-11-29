@@ -10,11 +10,13 @@ import android.provider.Settings
 import androidx.preference.SwitchPreferenceCompat
 import com.android.settings.R
 import com.android.settingslib.metadata.BooleanValuePreference
+import com.android.settingslib.metadata.PreferenceAvailabilityProvider
 import com.android.settingslib.metadata.PreferenceMetadata
+import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 import com.android.settingslib.preference.PreferenceBinding
 
 class DarkModeBlackThemePreference(context: Context, private val darkModeStorage: DarkModeStorage) :
-    PreferenceMetadata, BooleanValuePreference, PreferenceBinding {
+    PreferenceMetadata, BooleanValuePreference, PreferenceBinding, PreferenceAvailabilityProvider {
 
     private val blackThemeStorage = DarkModeBlackThemeStorage(context)
 
@@ -37,7 +39,12 @@ class DarkModeBlackThemePreference(context: Context, private val darkModeStorage
     override fun createWidget(context: Context) =
         SwitchPreferenceCompat(context).apply { isPersistent = false }
 
-    fun isAvailable(context: Context): Boolean {
+    override val availabilityDescription: String =
+        "Requires org.expressiveos.overlay.blacktheme overlay package"
+
+    override fun getAvailabilityStability() = PreconditionStability.STABLE_UNTIL_APK_UPDATE
+
+    override fun isAvailable(context: Context): Boolean {
         return try {
             context.packageManager.getPackageInfo(
                 "org.expressiveos.overlay.blacktheme",
