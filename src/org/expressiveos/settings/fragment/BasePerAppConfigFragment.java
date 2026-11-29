@@ -23,6 +23,7 @@ import androidx.preference.PreferenceScreen;
 import com.android.settings.R;
 import com.android.settings.widget.EmptyTextSettings;
 
+import com.android.settingslib.utils.ThreadUtils;
 import com.android.settingslib.widget.TopIntroPreference;
 
 import java.text.Collator;
@@ -30,11 +31,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public abstract class BasePerAppConfigFragment extends EmptyTextSettings {
 
     protected Context mContext;
     private PackageManager mPackageManager;
+    private final AtomicInteger mLoadGeneration = new AtomicInteger(0);
 
     /**
      * Comparator by label, if null or empty then packageName.
@@ -57,6 +60,8 @@ public abstract class BasePerAppConfigFragment extends EmptyTextSettings {
         protected String label;
         protected String packageName;
         protected int uid;
+        protected Drawable icon;
+        protected Object preloadedState;
 
         protected AppData(String label, String packageName, int uid) {
             this.label = label;
@@ -88,7 +93,7 @@ public abstract class BasePerAppConfigFragment extends EmptyTextSettings {
     public void onCreate(Bundle icicle) {
         super.onCreate(icicle);
 
-        mContext = getActivity();
+        mContext = requireContext().getApplicationContext();
         mPackageManager = mContext.getPackageManager();
     }
 
@@ -96,32 +101,64 @@ public abstract class BasePerAppConfigFragment extends EmptyTextSettings {
     public void onResume() {
         super.onResume();
 
-        final Context prefContext = getPrefContext();
         final PreferenceScreen screen = getPreferenceScreen();
         if (screen == null) {
             return;
         }
 
-        // Clear the prefs
-        screen.removeAll();
-
-        // Add TopIntroPreference if resource id is valid
-        if (getTopInfoResId() > 0) {
-            try {
-                final String title = mContext.getResources().getString(getTopInfoResId());
-                if (!TextUtils.isEmpty(title)) {
-                    final TopIntroPreference topInfoPref = new TopIntroPreference(prefContext);
-                    topInfoPref.setTitle(title);
-                    screen.addPreference(topInfoPref);
+        final int generation = mLoadGeneration.incrementAndGet();
+        ThreadUtils.postOnBackgroundThread(() -> {
+            final ArrayList<AppData> apps = collectApps();
+            for (final AppData appData : apps) {
+                if (mLoadGeneration.get() != generation) {
+                    return;
                 }
-            } catch (Exception e) {}
-        }
+                appData.icon = getIcon(appData.packageName);
+                appData.preloadedState = loadAppState(appData);
+            }
+            ThreadUtils.postOnMainThread(() -> {
+                if (mLoadGeneration.get() != generation || !isAdded() || getActivity() == null) {
+                    return;
+                }
+                final Context prefContext = getPrefContext();
+                final PreferenceScreen currentScreen = getPreferenceScreen();
+                if (prefContext == null || currentScreen == null) {
+                    return;
+                }
 
-        // Rebuild the list of prefs
-        final ArrayList<AppData> apps = collectApps();
-        for (final AppData appData : apps) {
-            screen.addPreference(createAppPreference(prefContext, appData));
-        }
+                currentScreen.removeAll();
+
+                // Add TopIntroPreference if resource id is valid
+                if (getTopInfoResId() > 0) {
+                    try {
+                        final String title = mContext.getResources().getString(getTopInfoResId());
+                        if (!TextUtils.isEmpty(title)) {
+                            final TopIntroPreference topInfoPref = new TopIntroPreference(prefContext);
+                            topInfoPref.setTitle(title);
+                            currentScreen.addPreference(topInfoPref);
+                        }
+                    } catch (Exception e) {
+                    }
+                }
+
+                // Rebuild the list of prefs
+                for (final AppData appData : apps) {
+                    currentScreen.addPreference(createAppPreference(prefContext, appData));
+                }
+            });
+        });
+    }
+
+    @Override
+    public void onPause() {
+        mLoadGeneration.incrementAndGet();
+        super.onPause();
+    }
+
+    @Override
+    public void onDestroyView() {
+        mLoadGeneration.incrementAndGet();
+        super.onDestroyView();
     }
 
     @Override
@@ -136,6 +173,14 @@ public abstract class BasePerAppConfigFragment extends EmptyTextSettings {
     }
 
     /**
+     * Optional hook run on a background thread to pre-fetch per-app state (e.g., IPC queries)
+     * before {@link #createAppPreference(Context, AppData)} executes on the UI thread.
+     */
+    protected Object loadAppState(AppData appData) {
+        return null;
+    }
+
+    /**
      * @return the sorted list of AppData of all applications for current user,
      * with extra system applications defined in R.array.config_perAppConfAllowedSystemApps.
      */
@@ -144,6 +189,9 @@ public abstract class BasePerAppConfigFragment extends EmptyTextSettings {
         final List<PackageInfo> installedPackages =
                 mPackageManager.getInstalledPackages(0);
         for (PackageInfo pi : installedPackages) {
+            if (pi.applicationInfo == null) {
+                continue;
+            }
             if ((pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) {
                 continue;
             }
@@ -158,13 +206,17 @@ public abstract class BasePerAppConfigFragment extends EmptyTextSettings {
                 for (String app : systemApps) {
                     try {
                         final PackageInfo pi = mPackageManager.getPackageInfo(app, 0);
+                        if (pi.applicationInfo == null) {
+                            continue;
+                        }
                         apps.add(new AppData(
                                 pi.applicationInfo.loadLabel(mPackageManager).toString(),
                                 app, pi.applicationInfo.uid));
                     } catch (NameNotFoundException e) {
                     }
                 }
-            } catch (Exception e) {}
+            } catch (Exception e) {
+            }
         }
         final ArrayList<AppData> appList = new ArrayList<>();
         appList.addAll(apps);

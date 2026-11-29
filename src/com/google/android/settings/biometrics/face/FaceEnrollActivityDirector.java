@@ -1,15 +1,18 @@
 package com.google.android.settings.biometrics.face;
 
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Log;
 
 import androidx.fragment.app.FragmentActivity;
-import com.android.settings.R;
 
+import com.android.settings.R;
 import com.android.settings.biometrics.face.FaceEnrollEnrolling;
 
 public class FaceEnrollActivityDirector extends FragmentActivity {
+    private static final String TAG = "FaceEnrollDirector";
     private static final String KEY_FIRST_TIME = "first_time";
 
     private Intent mExtras;
@@ -34,7 +37,7 @@ public class FaceEnrollActivityDirector extends FragmentActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode == 4) {
-            Intent intent2 = new Intent(mExtras);
+            Intent intent2 = mExtras != null ? new Intent(mExtras) : new Intent();
             intent2.putExtra("accessibility_diversity", false);
             intent2.putExtra("from_multi_timeout", true);
             startEnrollActivity(intent2);
@@ -56,25 +59,41 @@ public class FaceEnrollActivityDirector extends FragmentActivity {
     }
 
     private void startEnrollActivity(Intent intent) {
-        Intent enrollIntent;
         boolean trafficLight =
                 getResources().getBoolean(R.bool.config_face_enroll_use_traffic_light);
-        // Use SettingsGoogleFutureFaceEnroll
-        if (trafficLight) {
-            enrollIntent =
-                    new Intent(
-                            "com.google.android.settings.future.biometrics.faceenroll.action.ENROLL");
-        } else {
-            enrollIntent = new Intent(this, FaceEnrollEnrolling.class);
-        }
+        Intent enrollIntent = null;
         if (trafficLight) {
             String packageName = getString(R.string.config_face_enroll_traffic_light_package);
-            if (TextUtils.isEmpty(packageName)) {
-                throw new IllegalStateException("Package name must not be empty");
+            if (!TextUtils.isEmpty(packageName)) {
+                enrollIntent = new Intent(
+                        "com.google.android.settings.future.biometrics.faceenroll.action.ENROLL");
+                enrollIntent.setPackage(packageName);
+            } else {
+                Log.w(TAG, "Traffic-light face enroll package is empty; falling back to AOSP flow");
             }
-            enrollIntent.setPackage(packageName);
         }
-        enrollIntent.putExtras(intent);
-        startActivityForResult(enrollIntent, 1);
+        if (enrollIntent != null) {
+            if (intent != null) {
+                enrollIntent.putExtras(intent);
+            }
+            try {
+                startActivityForResult(enrollIntent, 1);
+                return;
+            } catch (ActivityNotFoundException | SecurityException e) {
+                Log.w(TAG, "Traffic-light face enroll activity unavailable; falling back", e);
+            }
+        }
+
+        Intent fallbackIntent = new Intent(this, FaceEnrollEnrolling.class);
+        if (intent != null) {
+            fallbackIntent.putExtras(intent);
+        }
+        try {
+            startActivityForResult(fallbackIntent, 1);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Log.e(TAG, "Unable to launch face enrollment activity", e);
+            setResult(RESULT_CANCELED);
+            finish();
+        }
     }
 }

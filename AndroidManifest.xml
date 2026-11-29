@@ -21,7 +21,6 @@
         android:protectionLevel="privileged|signature"/>
 
     <uses-permission android:name="android.permission.LOCK_APPS" />
-    <uses-permission android:name="android.permission.TEST_LOCK_APPS" />
 
     <uses-permission android:name="android.permission.REQUEST_NETWORK_SCORES" />
     <uses-permission android:name="android.permission.WRITE_MEDIA_STORAGE" />
@@ -6583,11 +6582,9 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
-		<action android:name="android.intent.action.SCREEN_ON"/>
                 <action android:name="android.telephony.action.DEFAULT_DATA_SUBSCRIPTION_CHANGED"/>
                 <action android:name="android.telephony.action.CARRIER_CONFIG_CHANGED"/>
                 <action android:name="android.telephony.action.SIM_CARD_STATE_CHANGED"/>
-                <action android:name="android.intent.action.SERVICE_STATE"/>
             </intent-filter>
         </receiver>
 
@@ -6751,7 +6748,7 @@
         <!-- ExpressiveOS holiday themes -->
         <receiver
             android:name="org.expressiveos.settings.holiday.HolidayReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.TIME_SET"/>
@@ -6794,7 +6791,7 @@
 
         <activity android:name="org.expressiveos.settings.fragments.about.ChangelogActivity"
                 android:label="@string/changelog_title"
-                android:theme="@style/Theme.SubSettingsBase"
+                android:theme="@style/Theme.SubSettings"
                 android:enabled="true"
                 android:exported="true"
                 android:taskAffinity="com.android.settings"
@@ -6815,6 +6812,8 @@
             </intent-filter>
             <meta-data android:name="com.android.settings.FRAGMENT_CLASS"
                        android:value="org.expressiveos.settings.display.refreshrate.ScreenRefreshRateFragment"/>
+            <meta-data android:name="com.android.settings.HIGHLIGHT_MENU_KEY"
+                       android:value="@string/menu_key_display"/>
         </activity>
 
         <!-- Smart Pixels -->
@@ -6834,7 +6833,7 @@
         <!-- Direct entry into Running Services -->
         <activity android:name="Settings$DevRunningServicesActivity"
                 android:label="@string/runningservices_settings_title"
-                android:theme="@style/Theme.SubSettingsBase"
+                android:theme="@style/Theme.SubSettings"
                 android:enabled="true"
                 android:exported="true"
                 android:excludeFromRecents="true"
@@ -6853,7 +6852,7 @@
         </activity>
 
         <!-- Face enroll -->
-        <activity android:theme="@style/SudThemeGlif.Light"
+        <activity android:theme="@style/GlifV4Theme.DayNight"
                   android:name="com.google.android.settings.biometrics.face.FaceEnrollActivityDirector"
                   android:permission="com.android.settings.USE_BIOMETRIC_PROVIDER"
                   android:exported="true"
@@ -6864,7 +6863,7 @@
             </intent-filter>
         </activity>
 
-        <activity android:theme="@style/SudThemeGlif.Light"
+        <activity android:theme="@style/GlifV4Theme.DayNight"
                   android:name="com.google.android.settings.biometrics.face.FaceEnrollConfirmation"
                   android:permission="com.google.android.settings.biometrics.face.POSTURE_GUIDANCE"
                   android:exported="true"

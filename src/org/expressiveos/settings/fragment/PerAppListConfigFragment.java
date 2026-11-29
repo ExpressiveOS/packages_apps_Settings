@@ -18,25 +18,37 @@ import org.expressiveos.settings.widget.AppListPreference;
 public abstract class PerAppListConfigFragment extends BasePerAppConfigFragment {
 
     @Override
+    protected Object loadAppState(AppData appData) {
+        return getCurrentValue(appData.packageName, appData.uid);
+    }
+
+    @Override
     protected Preference createAppPreference(Context prefContext, AppData appData) {
         final ListPreference pref = new AppListPreference(prefContext);
-        pref.setIcon(getIcon(appData.packageName));
+        pref.setIcon(appData.icon != null ? appData.icon : getIcon(appData.packageName));
         pref.setTitle(appData.label);
         pref.setDialogTitle(appData.label);
 
-        int size = getEntries().size();
+        final List<String> entriesList = getEntries();
+        final List<Integer> valuesList = getValues();
+        final int size = (entriesList != null && valuesList != null)
+                ? Math.min(entriesList.size(), valuesList.size())
+                : 0;
 
         CharSequence[] entries = new CharSequence[size];
         CharSequence[] values = new CharSequence[size];
         for (int i = 0; i < size; ++i) {
-            entries[i] = getEntries().get(i);
-            values[i] = String.valueOf(getValues().get(i));
+            entries[i] = entriesList.get(i);
+            values[i] = String.valueOf(valuesList.get(i));
         }
         pref.setEntries(entries);
         pref.setEntryValues(values);
 
-        final String value = String.valueOf(getCurrentValue(appData.packageName, appData.uid));
-        CharSequence summary = "-1";
+        final int currentValue = appData.preloadedState instanceof Integer
+                ? (Integer) appData.preloadedState
+                : getCurrentValue(appData.packageName, appData.uid);
+        final String value = String.valueOf(currentValue);
+        CharSequence summary = size > 0 ? entries[0] : "";
         for (int i = 0; i < size; ++i) {
             if (values[i].equals(value)) {
                 summary = entries[i];
@@ -50,17 +62,26 @@ public abstract class PerAppListConfigFragment extends BasePerAppConfigFragment 
             @Override
             public boolean onPreferenceChange(Preference preference, Object newValue) {
                 final String newValueStr = String.valueOf(newValue);
-                onValueChanged(appData.packageName, appData.uid, Integer.parseInt(newValueStr));
-                CharSequence[] entries = pref.getEntries();
-                CharSequence[] values = pref.getEntryValues();
-                CharSequence summary = entries[0];
-                for (int i = 0; i < entries.length; ++i) {
-                    if (values[i].equals(newValueStr)) {
-                        summary = entries[i];
-                        break;
-                    }
+                final int parsedValue;
+                try {
+                    parsedValue = Integer.parseInt(newValueStr);
+                } catch (NumberFormatException e) {
+                    return false;
                 }
-                pref.setSummary(summary);
+                onValueChanged(appData.packageName, appData.uid, parsedValue);
+                CharSequence[] prefEntries = pref.getEntries();
+                CharSequence[] prefValues = pref.getEntryValues();
+                if (prefEntries != null && prefValues != null && prefEntries.length > 0) {
+                    final int count = Math.min(prefEntries.length, prefValues.length);
+                    CharSequence nextSummary = prefEntries[0];
+                    for (int i = 0; i < count; ++i) {
+                        if (prefValues[i].equals(newValueStr)) {
+                            nextSummary = prefEntries[i];
+                            break;
+                        }
+                    }
+                    pref.setSummary(nextSummary);
+                }
                 return true;
             }
         });

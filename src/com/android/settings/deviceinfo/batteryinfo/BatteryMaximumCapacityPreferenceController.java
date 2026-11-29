@@ -43,7 +43,10 @@ public class BatteryMaximumCapacityPreferenceController extends BasePreferenceCo
 
     @Override
     public CharSequence getSummary() {
-        Intent batteryIntent = BatteryUtils.getBatteryIntent(mContext);
+        final Intent batteryIntent = BatteryUtils.getBatteryIntent(mContext);
+        if (batteryIntent == null) {
+            return mContext.getString(R.string.battery_maximum_capacity_not_available);
+        }
         final int maxCapacityUah =
                 batteryIntent.getIntExtra(BatteryManager.EXTRA_MAXIMUM_CAPACITY, -1);
         int designCapacityUah =
@@ -56,10 +59,11 @@ public class BatteryMaximumCapacityPreferenceController extends BasePreferenceCo
         if (maxCapacityUah > 0 && designCapacityUah > 0) {
             int maxCapacity = maxCapacityUah / 1_000;
             int designCapacity = designCapacityUah / 1_000;
-            int percentage = (maxCapacity * 100) / designCapacity;
-
-            return mContext.getString(
-                    R.string.battery_maximum_capacity_summary, maxCapacity, percentage);
+            if (maxCapacity > 0 && designCapacity > 0) {
+                int percentage = (maxCapacity * 100) / designCapacity;
+                return mContext.getString(
+                        R.string.battery_maximum_capacity_summary, maxCapacity, percentage);
+            }
         }
 
         return mContext.getString(R.string.battery_maximum_capacity_not_available);

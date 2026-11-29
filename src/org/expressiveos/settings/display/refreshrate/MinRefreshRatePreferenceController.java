@@ -47,12 +47,13 @@ public class MinRefreshRatePreferenceController extends BasePreferenceController
         super(context, key);
 
         mHelper = DisplayRefreshRateHelper.getInstance(context);
-        mSupportedList = mHelper.getSupportedRefreshRateList();
+        mSupportedList = mHelper != null ? mHelper.getSupportedRefreshRateList() : new ArrayList<>();
     }
 
     @Override
     public int getAvailabilityStatus() {
-        return mSupportedList.size() > 1 ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
+        return (mSupportedList != null && mSupportedList.size() > 1)
+                ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
     }
 
     @Override
@@ -60,6 +61,9 @@ public class MinRefreshRatePreferenceController extends BasePreferenceController
         super.displayPreference(screen);
 
         mListPreference = screen.findPreference(getPreferenceKey());
+        if (mListPreference == null) {
+            return;
+        }
 
         final List<String> entries = new ArrayList<>();
         final List<String> values = new ArrayList<>();
@@ -74,36 +78,51 @@ public class MinRefreshRatePreferenceController extends BasePreferenceController
             values.add(refreshRate);
         }
 
-        mListPreference.setEntries(entries.toArray(new String[entries.size()]));
-        mListPreference.setEntryValues(values.toArray(new String[values.size()]));
+        mListPreference.setEntries(entries.toArray(new String[0]));
+        mListPreference.setEntryValues(values.toArray(new String[0]));
     }
 
     @Override
     public void updateState(Preference preference) {
-        final String refreshRate = String.valueOf(mHelper.getMinimumRefreshRate());
-        final int index = mListPreference.findIndexOfValue(refreshRate);
-        if (index != -1) {
-            mListPreference.setValueIndex(index);
-            mListPreference.setSummary(mListPreference.getEntries()[index]);
-        } else {
-            mListPreference.setSummary(refreshRate + " Hz");
+        final ListPreference listPref = (preference instanceof ListPreference)
+                ? (ListPreference) preference : mListPreference;
+        if (listPref == null || mHelper == null) {
+            return;
         }
 
-        final int minRefreshRate = Integer.parseInt(refreshRate);
-        final int peakRefreshRate = mHelper.getPeakRefreshRate();
-        if (peakRefreshRate < minRefreshRate) {
-            mHelper.setPeakRefreshRate(minRefreshRate);
+        final int minRefreshRate = mHelper.getMinimumRefreshRate();
+        final String refreshRate = String.valueOf(minRefreshRate);
+        final int index = listPref.findIndexOfValue(refreshRate);
+        final CharSequence[] entries = listPref.getEntries();
+        if (index != -1 && entries != null && index < entries.length) {
+            listPref.setValueIndex(index);
+            listPref.setSummary(entries[index]);
+        } else {
+            listPref.setSummary(refreshRate + " Hz");
         }
 
         final boolean extremeMode = Settings.System.getIntForUser(
                 mContext.getContentResolver(), EXTREME_REFRESH_RATE,
                 0, UserHandle.USER_CURRENT) != 0;
-        mListPreference.setEnabled(!extremeMode);
+        listPref.setEnabled(!extremeMode);
     }
 
     @Override
     public boolean onPreferenceChange(Preference preference, Object newValue) {
-        mHelper.setMinimumRefreshRate(Integer.parseInt((String) newValue));
+        if (mHelper == null) {
+            return false;
+        }
+        final int minRefreshRate;
+        try {
+            minRefreshRate = Integer.parseInt(String.valueOf(newValue));
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        mHelper.setMinimumRefreshRate(minRefreshRate);
+        if (minRefreshRate != DisplayRefreshRateHelper.ADAPTIVE_REFRESH_RATE
+                && mHelper.getPeakRefreshRate() < minRefreshRate) {
+            mHelper.setPeakRefreshRate(minRefreshRate);
+        }
         updateState(preference);
         return true;
     }

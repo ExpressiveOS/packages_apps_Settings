@@ -28,7 +28,7 @@ public class DoubleTapScreenToSleepPreferenceController extends GesturePreferenc
 
     private static final int ON = 1;
     private static final int OFF = 0;
-    private static final String PREF_KEY_VIDEO = "gesture_double_tap_screen_video";
+    private static final String PREF_KEY_VIDEO = "gesture_double_tap_screen_to_sleep_video";
     private static final String PREF_KEY_SLICEABLE = "gesture_double_tap_screen_to_sleep";
 
     public DoubleTapScreenToSleepPreferenceController(Context context, String key) {

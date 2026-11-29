@@ -90,9 +90,7 @@ open class SatelliteTileStateReceiver(
                 Intent.ACTION_MY_PACKAGE_REPLACED -> { -> handleBootOrAppUpdate(context) }
                 TelephonyManager.ACTION_DEFAULT_DATA_SUBSCRIPTION_CHANGED,
                 TelephonyManager.ACTION_SIM_CARD_STATE_CHANGED,
-                CarrierConfigManager.ACTION_CARRIER_CONFIG_CHANGED,
-                Intent.ACTION_SCREEN_ON,
-                Intent.ACTION_SERVICE_STATE -> { ->
+                CarrierConfigManager.ACTION_CARRIER_CONFIG_CHANGED -> { ->
                         handleSubscriptionOrConfigChanged(context)
                     }
                 else -> null
@@ -206,7 +204,7 @@ open class SatelliteTileStateReceiver(
                 jobScheduler?.cancel(jobId)
                 Log.i(TAG, "Default data subscription is invalid, cancelled job.")
             } else {
-                SatelliteEligibilityJobService.schedule(context, forceImmediate = true)
+                SatelliteEligibilityJobService.schedule(context, forceImmediate = false)
             }
         }
 
@@ -285,16 +283,15 @@ open class SatelliteTileStateReceiver(
                 }
 
             if (oldState != newState) {
+                Log.i(TAG, "Setting SatelliteTileService enabled state to: $isAnyNtnSupported")
                 // This enables or disables the service, making the tile appear or disappear.
                 packageManager.setComponentEnabledSetting(
                     componentName,
                     newState,
                     PackageManager.DONT_KILL_APP,
                 )
-
-                Log.i(TAG, "Setting SatelliteTileService enabled state to: $isAnyNtnSupported")
                 if (newState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
-                    Log.i(TAG, "cc Scheduling eligibility job")
+                    Log.i(TAG, "Scheduling eligibility job")
                     scheduleEligibilityJob(context)
                 }
             }

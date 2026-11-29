@@ -46,10 +46,13 @@ public class BatteryTemperaturePreferenceController extends BasePreferenceContro
     @Override
     public CharSequence getSummary() {
         final Intent batteryIntent = BatteryUtils.getBatteryIntent(mContext);
+        if (batteryIntent == null) {
+            return mContext.getText(R.string.battery_temperature_not_available);
+        }
         final int temperatureTenths =
-                batteryIntent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
+                batteryIntent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
 
-        if (temperatureTenths > 0) {
+        if (temperatureTenths != Integer.MIN_VALUE) {
             float temperature = temperatureTenths / 10f;
 
             return MeasureFormat.getInstance(Locale.getDefault(), MeasureFormat.FormatWidth.SHORT)

@@ -22,7 +22,9 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import android.os.PowerManager
 import android.os.UserHandle
+import java.util.concurrent.atomic.AtomicInteger
 import android.telephony.ServiceState
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyCallback
@@ -53,6 +55,13 @@ open class SatelliteEligibilityJobService : JobService() {
     companion object {
         private const val TIMEOUT_MS = 10 * 60 * 1000L // 10 minutes
         private const val OOS_DEBOUNCE_MS = 10 * 1000L // 10 sec
+        private const val TRIGGER_CONTENT_UPDATE_DELAY_MS = 30_000L // 30 sec debounce
+        private const val TRIGGER_CONTENT_MAX_DELAY_MS = 60_000L // 60 sec max delay
+        private const val TERRESTRIAL_BACKOFF_INITIAL_MS = 2 * 60 * 1000L // 2 minutes
+        private const val TERRESTRIAL_BACKOFF_MAX_MS = 30 * 60 * 1000L // 30 minutes
+        private const val NON_INTERACTIVE_DEFER_MS = 5 * 60 * 1000L // 5 minutes
+
+        private val consecutiveTerrestrialHits = AtomicInteger(0)
 
         @VisibleForTesting internal var satelliteTilePromptUtils = SatelliteTilePromptUtils()
 
@@ -63,8 +72,13 @@ open class SatelliteEligibilityJobService : JobService() {
          * service).
          *
          * @param forceImmediate If true, the job runs immediately (override deadline 0).
+         * @param minLatencyMs Optional cooldown before the job may run again.
          */
-        fun schedule(context: Context, forceImmediate: Boolean = false) {
+        fun schedule(
+            context: Context,
+            forceImmediate: Boolean = false,
+            minLatencyMs: Long = 0L,
+        ) {
             // Guard against scheduling if the feature is disabled (or in test harness)
             if (!SatelliteTileStateReceiver.isSatelliteTileFeatureEnabled(context)) {
                 Log.i(TAG, "Feature disabled. Skipping job scheduling.")
@@ -113,10 +127,15 @@ open class SatelliteEligibilityJobService : JobService() {
                             JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS,
                         )
                     )
-                    .setTriggerContentUpdateDelay(1000) // Debounce 1s
-                    .setTriggerContentMaxDelay(10000) // Max delay 10s
+                    .setTriggerContentUpdateDelay(TRIGGER_CONTENT_UPDATE_DELAY_MS)
+                    .setTriggerContentMaxDelay(TRIGGER_CONTENT_MAX_DELAY_MS)
 
-            if (forceImmediate) {
+            if (minLatencyMs > 0L) {
+                builder.setMinimumLatency(minLatencyMs)
+            } else {
+                consecutiveTerrestrialHits.set(0)
+            }
+            if (forceImmediate && minLatencyMs <= 0L) {
                 builder.setOverrideDeadline(0)
             }
 
@@ -177,11 +196,28 @@ open class SatelliteEligibilityJobService : JobService() {
         if (state == ServiceState.STATE_IN_SERVICE) {
             val isNtn = serviceState?.isUsingNonTerrestrialNetwork() == true
             if (!isNtn) {
-                Log.i(TAG, "Device is IN_SERVICE (Terrestrial), rescheduling job.")
-                schedule(this)
+                val hits = consecutiveTerrestrialHits.incrementAndGet()
+                val shift = (hits - 1).coerceAtMost(4)
+                val backoffMs = (TERRESTRIAL_BACKOFF_INITIAL_MS shl shift)
+                    .coerceAtMost(TERRESTRIAL_BACKOFF_MAX_MS)
+                Log.i(
+                    TAG,
+                    "Device is IN_SERVICE (Terrestrial), rescheduling with ${backoffMs}ms cooldown (hit=$hits).",
+                )
+                schedule(this, minLatencyMs = backoffMs)
                 return false
             }
             Log.i(TAG, "Device is IN_SERVICE (Satellite), proceeding to monitor.")
+        }
+
+        consecutiveTerrestrialHits.set(0)
+
+        // Do not hold a 10-minute monitoring wakelock while the screen is off for a user-facing QS tile prompt.
+        val powerManager = getSystemService(PowerManager::class.java)
+        if (powerManager != null && !powerManager.isInteractive) {
+            Log.i(TAG, "Device is non-interactive, deferring satellite eligibility monitoring.")
+            schedule(this, minLatencyMs = NON_INTERACTIVE_DEFER_MS)
+            return false
         }
 
         scope = CoroutineScope(Dispatchers.Main + Job())
@@ -223,7 +259,8 @@ open class SatelliteEligibilityJobService : JobService() {
     override fun onStopJob(params: JobParameters): Boolean {
         Log.i(TAG, "onStopJob called for jobId: ${params.jobId}. Reason: ${params.stopReason}")
         cleanup()
-        return true
+        schedule(this, minLatencyMs = NON_INTERACTIVE_DEFER_MS)
+        return false
     }
 
     private fun registerTelephonyCallback(params: JobParameters) {
@@ -236,7 +273,10 @@ open class SatelliteEligibilityJobService : JobService() {
                         if (!isNtn) {
                             Log.i(TAG, "Cellular service restored (Terrestrial), rescheduling job.")
                             cleanup()
-                            schedule(this@SatelliteEligibilityJobService)
+                            schedule(
+                                this@SatelliteEligibilityJobService,
+                                minLatencyMs = TERRESTRIAL_BACKOFF_INITIAL_MS,
+                            )
                             jobFinished(params, false)
                         } else {
                             logd {

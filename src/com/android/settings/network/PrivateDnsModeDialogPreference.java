@@ -53,12 +53,14 @@ import com.android.settingslib.CustomDialogPreferenceCompat;
 import com.android.settingslib.HelpUtils;
 import com.android.settingslib.RestrictedLockUtils;
 import com.android.settingslib.RestrictedLockUtilsInternal;
+import com.android.settingslib.utils.ThreadUtils;
 
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.common.net.InternetDomainName;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Dialog to set the Private DNS
@@ -109,6 +111,7 @@ public class PrivateDnsModeDialogPreference extends CustomDialogPreferenceCompat
     RadioGroup mRadioGroup;
     @VisibleForTesting
     int mMode;
+    private volatile String mLastCustomDns;
 
     public PrivateDnsModeDialogPreference(Context context) {
         super(context);
@@ -182,26 +185,28 @@ public class PrivateDnsModeDialogPreference extends CustomDialogPreferenceCompat
                     context.getString(R.string.private_dns_hostname_quad9_ecs);
             final String quad9unsecuredecsHostname =
                     context.getString(R.string.private_dns_hostname_quad9_unsecured_ecs);
-            if (privateDnsHostname.equals(cloudflareHostname)) {
-                mMode = PRIVATE_DNS_MODE_CLOUDFLARE;
-            } else if (privateDnsHostname.equals(cloudflareblockmalwareHostname)) {
-                mMode = PRIVATE_DNS_MODE_CLOUDFLARE_BLOCK_MALWARE;
-            } else if (privateDnsHostname.equals(cloudflareblockmalwareandadultcontentHostname)) {
-                mMode = PRIVATE_DNS_MODE_CLOUDFLARE_BLOCK_MALWARE_AND_ADULT_CONTENT;
-            } else if (privateDnsHostname.equals(adguardHostname)) {
-                mMode = PRIVATE_DNS_MODE_ADGUARD;
-            } else if (privateDnsHostname.equals(opendnsHostname)) {
-                mMode = PRIVATE_DNS_MODE_OPEN_DNS;
-            } else if (privateDnsHostname.equals(cleanbrowsingHostname)) {
-                mMode = PRIVATE_DNS_MODE_CLEANBROWSING;
-            } else if (privateDnsHostname.equals(quad9Hostname)) {
-                mMode = PRIVATE_DNS_MODE_QUAD9;
-            } else if (privateDnsHostname.equals(quad9unsecuredHostname)) {
-                mMode = PRIVATE_DNS_MODE_QUAD9_UNSECURED;
-            } else if (privateDnsHostname.equals(quad9ecsHostname)) {
-                mMode = PRIVATE_DNS_MODE_QUAD9_ECS;
-            } else if (privateDnsHostname.equals(quad9unsecuredecsHostname)) {
-                mMode = PRIVATE_DNS_MODE_QUAD9_UNSECURED_ECS;
+            if (privateDnsHostname != null) {
+                if (Objects.equals(privateDnsHostname, cloudflareHostname)) {
+                    mMode = PRIVATE_DNS_MODE_CLOUDFLARE;
+                } else if (Objects.equals(privateDnsHostname, cloudflareblockmalwareHostname)) {
+                    mMode = PRIVATE_DNS_MODE_CLOUDFLARE_BLOCK_MALWARE;
+                } else if (Objects.equals(privateDnsHostname, cloudflareblockmalwareandadultcontentHostname)) {
+                    mMode = PRIVATE_DNS_MODE_CLOUDFLARE_BLOCK_MALWARE_AND_ADULT_CONTENT;
+                } else if (Objects.equals(privateDnsHostname, adguardHostname)) {
+                    mMode = PRIVATE_DNS_MODE_ADGUARD;
+                } else if (Objects.equals(privateDnsHostname, opendnsHostname)) {
+                    mMode = PRIVATE_DNS_MODE_OPEN_DNS;
+                } else if (Objects.equals(privateDnsHostname, cleanbrowsingHostname)) {
+                    mMode = PRIVATE_DNS_MODE_CLEANBROWSING;
+                } else if (Objects.equals(privateDnsHostname, quad9Hostname)) {
+                    mMode = PRIVATE_DNS_MODE_QUAD9;
+                } else if (Objects.equals(privateDnsHostname, quad9unsecuredHostname)) {
+                    mMode = PRIVATE_DNS_MODE_QUAD9_UNSECURED;
+                } else if (Objects.equals(privateDnsHostname, quad9ecsHostname)) {
+                    mMode = PRIVATE_DNS_MODE_QUAD9_ECS;
+                } else if (Objects.equals(privateDnsHostname, quad9unsecuredecsHostname)) {
+                    mMode = PRIVATE_DNS_MODE_QUAD9_UNSECURED_ECS;
+                }
             }
         }
         mRadioGroup = view.findViewById(R.id.private_dns_radio_group);
@@ -251,9 +256,33 @@ public class PrivateDnsModeDialogPreference extends CustomDialogPreferenceCompat
         mHostnameLayout = view.findViewById(R.id.private_dns_mode_provider_hostname_layout);
         mHostnameText = view.findViewById(R.id.private_dns_mode_provider_hostname);
         if (mHostnameText != null) {
-            String backup = context.getSharedPreferences("dns_prefs", 0).getString("last_custom_dns", "");
-            mHostnameText.setText(!backup.isEmpty() ? backup : ConnectivitySettingsManager.getPrivateDnsHostname(context));
+            final String currentHostname = ConnectivitySettingsManager.getPrivateDnsHostname(context);
+            final String cachedBackup = mLastCustomDns;
+            mHostnameText.setText((cachedBackup != null && !cachedBackup.isEmpty())
+                    ? cachedBackup
+                    : (currentHostname != null ? currentHostname : ""));
             mHostnameText.addTextChangedListener(this);
+            final EditText hostnameTextRef = mHostnameText;
+            final Context appContext = context.getApplicationContext();
+            ThreadUtils.postOnBackgroundThread(() -> {
+                final String backup = appContext
+                        .getSharedPreferences("dns_prefs", Context.MODE_PRIVATE)
+                        .getString("last_custom_dns", "");
+                mLastCustomDns = backup != null ? backup : "";
+                if (backup != null && !backup.isEmpty()) {
+                    ThreadUtils.postOnMainThread(() -> {
+                        if (mHostnameText == hostnameTextRef
+                                && hostnameTextRef.isAttachedToWindow()
+                                && (hostnameTextRef.getText() == null
+                                        || hostnameTextRef.getText().length() == 0
+                                        || Objects.equals(
+                                                hostnameTextRef.getText().toString(),
+                                                currentHostname))) {
+                            hostnameTextRef.setText(backup);
+                        }
+                    });
+                }
+            });
         }
 
         final TextView helpTextView = view.findViewById(R.id.private_dns_help_info);
@@ -301,8 +330,10 @@ public class PrivateDnsModeDialogPreference extends CustomDialogPreferenceCompat
             mMode = PRIVATE_DNS_MODE_OPPORTUNISTIC;
         } else if (checkedId == R.id.private_dns_mode_provider) {
             mMode = PRIVATE_DNS_MODE_PROVIDER_HOSTNAME;
-            String backup = getContext().getSharedPreferences("dns_prefs", 0).getString("last_custom_dns", "");
-            if (!backup.isEmpty()) mHostnameText.setText(backup);
+            final String backup = mLastCustomDns;
+            if (mHostnameText != null && backup != null && !backup.isEmpty()) {
+                mHostnameText.setText(backup);
+            }
         }
         updateDialogInfo();
     }
@@ -387,9 +418,13 @@ public class PrivateDnsModeDialogPreference extends CustomDialogPreferenceCompat
                 return;
             }
 
-            ConnectivitySettingsManager.setPrivateDnsHostname(context,
-                    mHostnameText.getText().toString());
-            context.getSharedPreferences("dns_prefs", 0).edit().putString("last_custom_dns", mHostnameText.getText().toString()).apply();
+            final String hostname = mHostnameText.getText().toString();
+            ConnectivitySettingsManager.setPrivateDnsHostname(context, hostname);
+            mLastCustomDns = hostname;
+            final Context appContext = context.getApplicationContext();
+            ThreadUtils.postOnBackgroundThread(() ->
+                    appContext.getSharedPreferences("dns_prefs", Context.MODE_PRIVATE)
+                            .edit().putString("last_custom_dns", hostname).apply());
         } else if (mMode == PRIVATE_DNS_MODE_CLOUDFLARE) {
             final String cloudflareHostname =
                     context.getString(R.string.private_dns_hostname_cloudflare);

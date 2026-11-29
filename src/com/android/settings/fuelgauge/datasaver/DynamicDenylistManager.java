@@ -73,6 +73,10 @@ public class DynamicDenylistManager {
 
     /** Sync the policy from {@link NetworkPolicyManager} if needed. */
     private void syncPolicyIfNeeded() {
+        if (mNetworkPolicyManager == null) {
+            Log.w(TAG, "syncPolicyIfNeeded() NetworkPolicyManager is null");
+            return;
+        }
         if (getManualDenylistPref().contains(PREF_KEY_MANUAL_DENYLIST_SYNCED)) {
             Log.i(TAG, "syncPolicyIfNeeded() ignore synced manual denylist");
             return;
@@ -91,6 +95,10 @@ public class DynamicDenylistManager {
 
     /** Set policy flags for specific UID. */
     public void setUidPolicyLocked(int uid, int policy) {
+        if (mNetworkPolicyManager == null) {
+            Log.w(TAG, "setUidPolicyLocked() NetworkPolicyManager is null");
+            return;
+        }
         Log.i(TAG, "setUidPolicyLocked: uid=" + uid + " policy=" + policy);
         synchronized (mLock) {
             mNetworkPolicyManager.setUidPolicy(uid, policy);
@@ -100,7 +108,7 @@ public class DynamicDenylistManager {
 
     /** Suggest a list of package to set as POLICY_REJECT. */
     public void setDenylist(Set<Integer> denylistTargetUids) {
-        if (denylistTargetUids == null) {
+        if (denylistTargetUids == null || mNetworkPolicyManager == null) {
             return;
         }
         final Set<Integer> manualDenylistUids = getDenylistAllUids(getManualDenylistPref());
@@ -160,6 +168,10 @@ public class DynamicDenylistManager {
 
     /** Reset the UIDs in the denylist if needed. */
     public void resetDenylistIfNeeded(String packageName, boolean force) {
+        if (mNetworkPolicyManager == null) {
+            Log.w(TAG, "resetDenylistIfNeeded: NetworkPolicyManager is null");
+            return;
+        }
         if (!force && !SETTINGS_PACKAGE_NAME.equals(packageName)) {
             Log.w(TAG, "resetDenylistIfNeeded: invalid conditions");
             return;
