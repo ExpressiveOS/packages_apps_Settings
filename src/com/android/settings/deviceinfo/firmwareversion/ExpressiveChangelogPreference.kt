@@ -11,7 +11,7 @@ import com.android.settings.R
 import com.android.settings.contract.TAG_DEVICE_STATE_PREFERENCE
 import com.android.settingslib.metadata.PreferenceAvailabilityProvider
 import com.android.settingslib.metadata.PreferenceMetadata
-import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
+import com.android.settingslib.metadata.preferencesapi.Stability
 
 /** Explicit Changelog row in Android version / Firmware version launching ChangelogActivity. */
 class ExpressiveChangelogPreference : PreferenceMetadata, PreferenceAvailabilityProvider {
@@ -36,7 +36,7 @@ class ExpressiveChangelogPreference : PreferenceMetadata, PreferenceAvailability
     override val availabilityDescription: String =
         "Requires the ExpressiveOS changelog activity to be available."
 
-    override fun getAvailabilityStability() = PreconditionStability.STABLE_UNTIL_APK_UPDATE
+    override fun getAvailabilityStability() = Stability.STABLE_UNTIL_APK_UPDATE
 
     override fun isAvailable(context: Context): Boolean = intent(context) != null
 

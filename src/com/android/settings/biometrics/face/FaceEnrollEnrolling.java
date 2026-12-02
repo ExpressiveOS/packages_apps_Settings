@@ -25,6 +25,7 @@ import android.app.settings.SettingsEnums;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
@@ -58,7 +59,7 @@ public class FaceEnrollEnrolling extends BiometricsEnrollEnrolling {
     private FaceEnrollPreviewFragment mPreviewFragment;
     private boolean mCompletionStarted;
     private boolean mPromptVisible;
-    private final Handler mPromptHandler = new Handler();
+    private final Handler mPromptHandler = new Handler(Looper.getMainLooper());
 
     private ArrayList<Integer> mDisabledFeatures = new ArrayList<>();
     private ParticleCollection.Listener mListener = new ParticleCollection.Listener() {

@@ -158,8 +158,6 @@
     <string name="display_engine_default">Default</string>
     <string name="display_engine_mode_footer_text">Inspired by Sony\'s Bravia/X-Reality engine, the Display Engine features Vivid mode for enhanced brightness and color saturation, X-Reality mode for improved detail and color accuracy, and Triluminous mode for a wider color range.</string>
     <string name="display_engine_mode_title">Reality display engine</string>
-    <string name="double_tap_screen_to_sleep_summary">Double tap an empty space on the lock screen to turn off the screen.</string>
-    <string name="double_tap_screen_to_sleep_title">Double tap to turn off screen</string>
     <string name="double_tap_title">Double tap</string>
     <string name="doze_brightness_force_summary">Use custom brightness values instead of screen brightness</string>
     <string name="doze_brightness_force_title">Force brightness values</string>
@@ -205,7 +203,6 @@
     <string name="incall_vibrate_connect_title">Vibrate on connect</string>
     <string name="incall_vibrate_disconnect_title">Vibrate on disconnect</string>
     <string name="incall_vibration_category">In-call vibration options</string>
-    <string name="keywords_double_tap_screen_to_sleep">double tap to sleep, lock screen</string>
     <string name="local_app_backup_restore_summary">Save APKs and app data as normal tar archives in internal storage</string>
     <string name="local_app_backup_restore_title">Local app backup and restore</string>
     <string name="lock_screen_auto_pin_confirm_summary_custom">Unlock automatically if you input a correct PIN. This is slightly less secure than tapping Enter to confirm.</string>
