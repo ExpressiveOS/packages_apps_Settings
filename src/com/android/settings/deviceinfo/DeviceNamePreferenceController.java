@@ -23,6 +23,7 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemProperties;
+import android.os.UserManager;
 import android.provider.Settings;
 import android.text.SpannedString;
 
@@ -32,6 +33,7 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceScreen;
 
 import com.android.settings.R;
+import com.android.settings.Utils;
 import com.android.settings.bluetooth.BluetoothLengthDeviceNameFilter;
 import com.android.settings.core.BasePreferenceController;
 import com.android.settings.deviceinfo.DeviceNameUtils;
@@ -110,9 +112,10 @@ public class DeviceNamePreferenceController extends BasePreferenceController
 
     @Override
     public int getAvailabilityStatus() {
-        return mContext.getResources().getBoolean(R.bool.config_show_device_name)
-                ? AVAILABLE
-                : UNSUPPORTED_ON_DEVICE;
+        if (!mContext.getResources().getBoolean(R.bool.config_show_device_name)) {
+            return UNSUPPORTED_ON_DEVICE;
+        }
+        return Utils.isGuestUser(mContext) ? DISABLED_FOR_USER : AVAILABLE;
     }
 
     @Override

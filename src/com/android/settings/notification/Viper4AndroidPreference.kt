@@ -10,7 +10,7 @@ import android.content.Intent
 import com.android.settings.R
 import com.android.settingslib.metadata.PreferenceAvailabilityProvider
 import com.android.settingslib.metadata.PreferenceMetadata
-import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
+import com.android.settingslib.metadata.preferencesapi.Stability
 
 class Viper4AndroidPreference : PreferenceMetadata, PreferenceAvailabilityProvider {
 
@@ -29,7 +29,7 @@ class Viper4AndroidPreference : PreferenceMetadata, PreferenceAvailabilityProvid
     override val availabilityDescription: String =
         "Requires ViPER4Android RE to be installed on the device."
 
-    override fun getAvailabilityStability() = PreconditionStability.STABLE_UNTIL_APK_UPDATE
+    override fun getAvailabilityStability() = Stability.STABLE_UNTIL_APK_UPDATE
 
     override fun isAvailable(context: Context): Boolean = intent(context) != null
 
