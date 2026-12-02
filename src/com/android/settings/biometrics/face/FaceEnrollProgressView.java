@@ -2,6 +2,7 @@ package com.android.settings.biometrics.face;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -20,6 +21,8 @@ public class FaceEnrollProgressView extends View {
     private static final long PROGRESS_ANIMATION_DURATION_MS = 400;
     private static final long COLOR_ANIMATION_DURATION_MS = 300;
     private static final long HELP_STATE_DURATION_MS = 1800;
+    private static final float STROKE_WIDTH_DP = 12f;
+    private static final float OUTER_INSET_PADDING_DP = 4f;
 
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mMaskPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -27,6 +30,7 @@ public class FaceEnrollProgressView extends View {
     private final RectF mBounds = new RectF();
     private float mProgress;
     private float mTargetProgress;
+    private int mCurrentColorRes = R.color.face_enroll_progress;
     private int mColor;
     private ValueAnimator mProgressAnimator;
     private ValueAnimator mColorAnimator;
@@ -37,12 +41,30 @@ public class FaceEnrollProgressView extends View {
         super(context, attrs);
         mPaint.setStyle(Paint.Style.STROKE);
         mPaint.setStrokeCap(Paint.Cap.ROUND);
-        mPaint.setStrokeWidth(getResources().getDisplayMetrics().density * 12f);
-        mColor = getResources().getColor(R.color.face_enroll_progress, context.getTheme());
-        TypedValue background = new TypedValue();
-        context.getTheme().resolveAttribute(android.R.attr.colorBackground, background, true);
-        mMaskPaint.setColor(background.data);
         mMaskPaint.setStyle(Paint.Style.FILL);
+        resolveThemeAttributes();
+    }
+
+    private void resolveThemeAttributes() {
+        final float density = getResources().getDisplayMetrics().density;
+        mPaint.setStrokeWidth(density * STROKE_WIDTH_DP);
+        mColor = getResources().getColor(mCurrentColorRes, getContext().getTheme());
+        final TypedValue background = new TypedValue();
+        getContext().getTheme().resolveAttribute(android.R.attr.colorBackground, background, true);
+        mMaskPaint.setColor(background.data);
+    }
+
+    @Override
+    protected void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        resolveThemeAttributes();
+        invalidate();
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        resolveThemeAttributes();
     }
 
     public void setProgress(int steps, int remaining) {
@@ -54,6 +76,11 @@ public class FaceEnrollProgressView extends View {
         mTargetProgress = target;
 
         if (mProgressAnimator != null) mProgressAnimator.cancel();
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            mProgress = target;
+            invalidate();
+            return;
+        }
         mProgressAnimator = ValueAnimator.ofFloat(mProgress, target);
         mProgressAnimator.setDuration(PROGRESS_ANIMATION_DURATION_MS);
         mProgressAnimator.setInterpolator(new DecelerateInterpolator());
@@ -86,9 +113,15 @@ public class FaceEnrollProgressView extends View {
     }
 
     private void animateToColor(int colorRes) {
+        mCurrentColorRes = colorRes;
         int target = getResources().getColor(colorRes, getContext().getTheme());
         if (target == mColor) return;
         if (mColorAnimator != null) mColorAnimator.cancel();
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            mColor = target;
+            invalidate();
+            return;
+        }
         mColorAnimator = ValueAnimator.ofArgb(mColor, target);
         mColorAnimator.setDuration(COLOR_ANIMATION_DURATION_MS);
         mColorAnimator.addUpdateListener(animation -> {
@@ -106,16 +139,17 @@ public class FaceEnrollProgressView extends View {
         super.onDetachedFromWindow();
     }
 
-    @Override protected void onDraw(Canvas canvas) {
-        // Match the legacy face preview cutout exactly: it used a 20 px inset.
-        float inset = 20f;
+    @Override
+    protected void onDraw(Canvas canvas) {
+        final float density = getResources().getDisplayMetrics().density;
+        final float inset = mPaint.getStrokeWidth() / 2f + density * OUTER_INSET_PADDING_DP;
         mBounds.set(inset, inset, getWidth() - inset, getHeight() - inset);
 
         mMaskPath.reset();
         mMaskPath.setFillType(Path.FillType.EVEN_ODD);
         mMaskPath.addRect(0, 0, getWidth(), getHeight(), Path.Direction.CW);
         mMaskPath.addCircle(getWidth() / 2f, getHeight() / 2f,
-                Math.min(getWidth(), getHeight()) / 2f - inset, Path.Direction.CW);
+                Math.max(0f, Math.min(getWidth(), getHeight()) / 2f - inset), Path.Direction.CW);
         canvas.drawPath(mMaskPath, mMaskPaint);
 
         mPaint.setColor(0x33000000 | (mColor & 0x00ffffff));

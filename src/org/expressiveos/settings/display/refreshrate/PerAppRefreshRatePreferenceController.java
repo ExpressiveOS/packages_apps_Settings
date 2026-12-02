@@ -31,7 +31,7 @@ public class PerAppRefreshRatePreferenceController extends BasePreferenceControl
 
     @Override
     public int getAvailabilityStatus() {
-        return mHelper.getSupportedRefreshRateList().size() > 1
+        return (mHelper != null && mHelper.getSupportedRefreshRateList().size() > 1)
                 ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
     }
 
@@ -43,9 +43,13 @@ public class PerAppRefreshRatePreferenceController extends BasePreferenceControl
 
     @Override
     public void updateState(Preference preference) {
+        final Preference target = preference != null ? preference : mPreference;
+        if (target == null) {
+            return;
+        }
         final boolean extremeMode = Settings.System.getIntForUser(
                 mContext.getContentResolver(), EXTREME_REFRESH_RATE,
                 0, UserHandle.USER_CURRENT) != 0;
-        mPreference.setEnabled(!extremeMode);
+        target.setEnabled(!extremeMode);
     }
 }

@@ -34,7 +34,7 @@ class BlurSettingsPreferenceController(
         val blursEnabled = Settings.Global.getInt(
             mContext.contentResolver,
             Settings.Global.DISABLE_WINDOW_BLURS,
-            0
+            BlurSettings.defaultDisableWindowBlurs()
         ) == 0
 
         if (blursEnabled) {

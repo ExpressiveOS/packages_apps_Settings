@@ -21,6 +21,11 @@
     <string name="app_lock_confirm_pin_title">Confirm App Lock PIN</string>
     <string name="app_lock_credential_incorrect">Incorrect PIN, Password, or Pattern.</string>
     <string name="app_lock_credential_mismatch">Credentials do not match. Try again.</string>
+    <string name="app_lock_credential_empty">Cannot be empty</string>
+    <string name="app_lock_credential_save_failed">Failed to save credential</string>
+    <string name="app_lock_pattern_too_short">At least 4 dots required</string>
+    <string name="app_lock_pin_too_short">PIN must be at least 4 digits</string>
+    <string name="app_lock_password_too_short">Password must be at least 4 characters</string>
     <string xmlns:ns0="urn:oasis:names:tc:xliff:document:1.2" name="app_lock_dashboard_card_summary_multiple"><ns0:g id="count" example="3">%d</ns0:g> apps protected</string>
     <string name="app_lock_dashboard_card_summary_none">No apps protected</string>
     <string name="app_lock_dashboard_card_title">App Lock</string>
@@ -292,6 +297,8 @@
     <string name="vehicle_motion_cues_sensitivity_title">Motion Sensitivity</string>
     <string name="vehicle_motion_cues_summary">Show animated dots on screen edges that move with vehicle motion to help prevent motion sickness</string>
     <string name="vehicle_motion_cues_title">Vehicle Motion Cues</string>
+    <string xmlns:ns0="urn:oasis:names:tc:xliff:document:1.2" name="vehicle_motion_cues_dot_size_value"><ns0:g id="size" example="10">%d</ns0:g> dp</string>
+    <string xmlns:ns0="urn:oasis:names:tc:xliff:document:1.2" name="vehicle_motion_cues_sensitivity_value"><ns0:g id="percent" example="15">%d</ns0:g>%%</string>
     <string name="vendor_security_patch">Vendor security patch level</string>
     <string name="vibration_pattern_title">Ringtone vibration pattern</string>
     <string name="vivid_engine_mode_title">Vivid display</string>

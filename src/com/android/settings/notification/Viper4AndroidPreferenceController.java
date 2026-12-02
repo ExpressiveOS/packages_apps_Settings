@@ -5,9 +5,11 @@
 
 package com.android.settings.notification;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.text.TextUtils;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -45,7 +47,12 @@ public class Viper4AndroidPreferenceController extends BasePreferenceController 
             return false;
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        mContext.startActivity(intent);
-        return true;
+        try {
+            mContext.startActivity(intent);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Log.w("Viper4AndroidCtrl", "Unable to launch ViPER4Android", e);
+            return false;
+        }
     }
 }

@@ -70,8 +70,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import com.android.settingslib.utils.ThreadUtils;
+
+import java.util.concurrent.Future;
 
 import static com.android.settings.deviceinfo.hardwareinfo.ModelPageMotion.DEFAULT_SPATIAL_DAMPING;
 import static com.android.settings.deviceinfo.hardwareinfo.ModelPageMotion.DEFAULT_SPATIAL_STIFFNESS;
@@ -157,7 +158,7 @@ public class ModelPageController extends BasePreferenceController {
     private static final int MAX_IMAGE_ATTEMPTS = 3;
 
     private final SharedPreferences mPrefs;
-    private final ExecutorService   mExecutor    = Executors.newSingleThreadExecutor();
+    private final List<Future<?>>   mPendingTasks = new ArrayList<>();
     private final Handler           mMainHandler = new Handler(Looper.getMainLooper());
 
     private volatile boolean mFetchStarted;
@@ -225,7 +226,7 @@ public class ModelPageController extends BasePreferenceController {
         //    only fall back to the overlay name if that yields no maintainer, so
         //    the name never flips. Unofficial builds use the overlay directly.
         if (isOfficialBuild()) {
-            if (!mFetchStarted && !mExecutor.isShutdown() && !mDestroyed) {
+            if (!mFetchStarted && !mDestroyed) {
                 mFetchStarted = true;
                 fetchOtaDataAndShow(layoutPref, codename);
             }
@@ -272,7 +273,7 @@ public class ModelPageController extends BasePreferenceController {
         }
 
         // ── Step 3: network (ExpressiveOS -> Wikipedia) ──────────
-        if (mExecutor.isShutdown()) return;
+        if (mDestroyed) return;
         if (knownOem.equalsIgnoreCase(mImageTriedOem)) return; // in flight / already failed
         if (mImageAttempts >= MAX_IMAGE_ATTEMPTS) return;
         mImageAttempts++;
@@ -280,7 +281,7 @@ public class ModelPageController extends BasePreferenceController {
         final String oem = knownOem;
 
         setImageLoading(layoutPref, true);
-        mExecutor.execute(() -> {
+        runAsync(() -> {
             mImageNetworkError = false;
             Bitmap bmp = null;
             if (!mDestroyed) {
@@ -675,7 +676,7 @@ public class ModelPageController extends BasePreferenceController {
                 mContext.getResources().getDimension(R.dimen.model_row_pressed_radius);
         // M3 ListTokens.SegmentedGap is 2dp.
         final int gap = Math.round(dimenPx("settingslib_expressive_space_extrasmall1", 2));
-        final int fill = colorByName("settingslib_materialColorSurfaceBright");
+        final int fill = colorByName("settingslib_expressive_card_background");
         final ColorStateList rippleColor =
                 stateLayer(colorByName("settingslib_materialColorOnSurface"));
 
@@ -1015,7 +1016,7 @@ public class ModelPageController extends BasePreferenceController {
     }
 
     private void fetchOtaDataAndShow(LayoutPreference layoutPref, String codename) {
-        mExecutor.execute(() -> {
+        runAsync(() -> {
             if (mDestroyed) return;
 
             OtaEntry data = null;
@@ -1176,7 +1177,7 @@ public class ModelPageController extends BasePreferenceController {
         java.util.Arrays.fill(down, pressed);
 
         final GradientDrawable bg = new GradientDrawable();
-        bg.setColor(colorByName("settingslib_materialColorSurfaceBright"));
+        bg.setColor(colorByName("settingslib_expressive_card_background"));
         bg.setCornerRadii(base);
         card.setBackground(new RippleDrawable(
                 stateLayer(colorByName("settingslib_materialColorOnSurface")), bg, null));
@@ -1369,11 +1370,26 @@ public class ModelPageController extends BasePreferenceController {
     // Lifecycle
     // -------------------------------------------------------------------------
 
+    private void runAsync(Runnable task) {
+        if (mDestroyed) return;
+        final Future<?> future = ThreadUtils.postOnBackgroundThread(task);
+        synchronized (mPendingTasks) {
+            if (mDestroyed) {
+                future.cancel(true);
+            } else {
+                mPendingTasks.add(future);
+            }
+        }
+    }
+
     public void onDestroy() {
         mDestroyed = true;
         if (mLoaderFade != null) mLoaderFade.cancel();
-        if (!mExecutor.isShutdown()) {
-            mExecutor.shutdown();
+        synchronized (mPendingTasks) {
+            for (Future<?> future : mPendingTasks) {
+                future.cancel(true);
+            }
+            mPendingTasks.clear();
         }
         // Do NOT shut down GithubAvatarLoader — it is a shared singleton.
     }

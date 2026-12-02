@@ -9,4 +9,10 @@
         <item quantity="one">1 app locked</item>
         <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> apps locked</item>
     </plurals>
+
+    <!-- Vehicle Motion Cues -->
+    <plurals name="vehicle_motion_cues_dot_count_value">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> dot</item>
+        <item quantity="other"><xliff:g id="count" example="14">%d</xliff:g> dots</item>
+    </plurals>
 </resources>

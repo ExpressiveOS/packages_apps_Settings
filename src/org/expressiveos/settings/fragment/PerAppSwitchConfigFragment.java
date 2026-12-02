@@ -22,13 +22,20 @@ public abstract class PerAppSwitchConfigFragment extends BasePerAppConfigFragmen
     private final ArrayMap<String, Boolean> mPkgCheckState = new ArrayMap<>();
 
     @Override
+    protected Object loadAppState(AppData appData) {
+        return isChecked(appData.packageName, appData.uid);
+    }
+
+    @Override
     protected Preference createAppPreference(Context prefContext, AppData appData) {
         final SwitchPreferenceCompat pref = new AppSwitchPreference(prefContext);
-        pref.setIcon(getIcon(appData.packageName));
+        pref.setIcon(appData.icon != null ? appData.icon : getIcon(appData.packageName));
         pref.setTitle(appData.label);
         pref.setSummary(appData.packageName);
 
-        final boolean checked = isChecked(appData.packageName, appData.uid);
+        final boolean checked = appData.preloadedState instanceof Boolean
+                ? (Boolean) appData.preloadedState
+                : isChecked(appData.packageName, appData.uid);
         pref.setChecked(checked);
         mPkgCheckState.put(appData.packageName, checked);
 

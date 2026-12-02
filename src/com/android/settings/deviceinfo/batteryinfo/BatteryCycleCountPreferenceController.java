@@ -43,9 +43,12 @@ public class BatteryCycleCountPreferenceController extends BasePreferenceControl
     @Override
     public CharSequence getSummary() {
         final Intent batteryIntent = BatteryUtils.getBatteryIntent(mContext);
+        if (batteryIntent == null) {
+            return mContext.getText(R.string.battery_cycle_count_not_available);
+        }
         final int cycleCount = batteryIntent.getIntExtra(BatteryManager.EXTRA_CYCLE_COUNT, -1);
 
-        return cycleCount <= 0
+        return cycleCount < 0
                 ? mContext.getText(R.string.battery_cycle_count_not_available)
                 : Integer.toString(cycleCount);
     }

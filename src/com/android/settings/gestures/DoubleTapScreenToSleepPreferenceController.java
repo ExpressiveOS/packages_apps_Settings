@@ -11,7 +11,7 @@ import com.android.settings.slices.SliceBackgroundWorker;
 public class DoubleTapScreenToSleepPreferenceController
         extends GesturePreferenceController {
 
-    private static final String PREF_KEY_VIDEO = "gesture_double_tap_screen_video";
+    private static final String PREF_KEY_VIDEO = "gesture_double_tap_screen_to_sleep_video";
 
     public DoubleTapScreenToSleepPreferenceController(Context context, String key) {
         super(context, key);

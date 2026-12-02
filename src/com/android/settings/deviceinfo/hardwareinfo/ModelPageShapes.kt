@@ -28,10 +28,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
@@ -47,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.toPath
 import com.android.settings.R
 import com.android.settings.widget.insetFocusRing
-import com.android.settingslib.spa.framework.theme.SettingsTheme
+import org.expressiveos.settings.fragments.miscellaneous.ExpressiveTheme
 
 /**
  * Material 3 Expressive shapes for the model page's View-based hero. The cookie is
@@ -87,15 +85,7 @@ object ModelPageShapes {
 
     @Composable
     private fun ModelExpressiveTheme(content: @Composable () -> Unit) {
-        SettingsTheme {
-            MaterialExpressiveTheme(
-                colorScheme = MaterialTheme.colorScheme,
-                shapes = MaterialTheme.shapes,
-                typography = MaterialTheme.typography,
-                motionScheme = MotionScheme.expressive(),
-                content = content,
-            )
-        }
+        ExpressiveTheme(content = content)
     }
 
     /** Clips [view] to the SoftBurst used for the verified badge. */

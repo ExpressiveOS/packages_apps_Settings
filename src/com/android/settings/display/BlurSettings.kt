@@ -21,7 +21,6 @@ import android.app.settings.SettingsEnums
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.os.Bundle
-import android.os.SystemProperties
 import android.provider.Settings
 import android.view.CrossWindowBlurListeners.CROSS_WINDOW_BLUR_SUPPORTED
 import android.view.LayoutInflater
@@ -88,6 +87,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -106,7 +108,9 @@ import com.android.settingslib.spa.framework.theme.settingsCardBackground
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.expressiveos.settings.fragments.miscellaneous.ExpressiveCorners
 import org.expressiveos.settings.fragments.miscellaneous.ExpressiveGroup
 import org.expressiveos.settings.fragments.miscellaneous.ExpressiveSwitchRow
@@ -145,14 +149,12 @@ class BlurSettings : SettingsPreferenceFragment() {
         val context = LocalContext.current
         val cr = context.contentResolver
 
-        val blurEnabledByDefault = SystemProperties.getBoolean("ro.custom.blur.enable", false)
-
         var blursEnabled by remember {
             mutableStateOf(
                 Settings.Global.getInt(
                     cr,
                     Settings.Global.DISABLE_WINDOW_BLURS,
-                    if (blurEnabledByDefault) 0 else 1,
+                    defaultDisableWindowBlurs(),
                 ) == 0
             )
         }
@@ -230,6 +232,7 @@ class BlurSettings : SettingsPreferenceFragment() {
                                             text = stringResource(R.string.blur_strength_title),
                                             style = MaterialTheme.typography.titleMedium,
                                             color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f).padding(end = 8.dp),
                                         )
                                         Text(
                                             text = pctLabel,
@@ -309,13 +312,15 @@ class BlurSettings : SettingsPreferenceFragment() {
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(26.dp)),
                     ) {
+                        val previewBlurDp = if (enabled && radiusPct > 0f) {
+                            (MAX_PREVIEW_BLUR_RADIUS_DP * radiusPct / MAX_BLUR_RADIUS_PCT).dp
+                        } else {
+                            0.dp
+                        }
                         WallpaperImage(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .blur(
-                                    (MAX_PREVIEW_BLUR_RADIUS_DP * radiusPct /
-                                        MAX_BLUR_RADIUS_PCT).dp
-                                ),
+                                .then(if (previewBlurDp > 0.dp) Modifier.blur(previewBlurDp) else Modifier),
                         )
 
                         Box(
@@ -348,12 +353,14 @@ class BlurSettings : SettingsPreferenceFragment() {
     @Composable
     fun WallpaperImage(modifier: Modifier = Modifier) {
         val context = LocalContext.current
-        val wallpaperManager = remember { WallpaperManager.getInstance(context) }
-        val drawable = remember {
-            try {
-                wallpaperManager.drawable
-            } catch (e: Exception) {
-                null
+        var drawable by remember { mutableStateOf<Drawable?>(null) }
+        LaunchedEffect(context) {
+            drawable = withContext(Dispatchers.IO) {
+                try {
+                    WallpaperManager.getInstance(context).drawable
+                } catch (e: Exception) {
+                    null
+                }
             }
         }
 
@@ -400,13 +407,16 @@ class BlurSettings : SettingsPreferenceFragment() {
 
     @Composable
     fun StatusBar() {
+        val lifecycleOwner = LocalLifecycleOwner.current
         val formatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
         var time by remember { mutableStateOf(LocalTime.now().format(formatter)) }
 
-        LaunchedEffect(Unit) {
-            while (true) {
-                time = LocalTime.now().format(formatter)
-                delay(1000 * 30)
+        LaunchedEffect(lifecycleOwner) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    time = LocalTime.now().format(formatter)
+                    delay(1000 * 30)
+                }
             }
         }
 
@@ -561,6 +571,8 @@ class BlurSettings : SettingsPreferenceFragment() {
     }
 
     companion object {
+        internal fun defaultDisableWindowBlurs(): Int = 0
+
         private const val KEY_SYSTEM_BLUR_RADIUS_PCT = "system_blur_radius_pct"
         private const val MIN_BLUR_RADIUS_PCT = 0f
         private const val MAX_BLUR_RADIUS_PCT = 100f

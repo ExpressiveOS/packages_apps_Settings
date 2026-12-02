@@ -2,8 +2,10 @@ package com.android.settings.gestures;
 
 import com.android.settings.dashboard.DashboardFragment;
 import com.android.settings.search.BaseSearchIndexProvider;
+import com.android.settingslib.search.SearchIndexable;
 import com.android.internal.logging.nano.MetricsProto;
 
+@SearchIndexable
 public class DoubleTapScreenToSleepSettings extends DashboardFragment {
 
     // Search index provider used by Settings search system

@@ -7,7 +7,6 @@ package org.expressiveos.settings.display.refreshrate;
 
 import static android.provider.Settings.System.MIN_REFRESH_RATE;
 import static android.provider.Settings.System.PEAK_REFRESH_RATE;
-
 import static android.provider.Settings.System.EXTREME_REFRESH_RATE;
 
 import android.content.ContentResolver;
@@ -15,6 +14,7 @@ import android.content.Context;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.UserHandle;
 import android.provider.Settings;
 
@@ -47,7 +47,7 @@ public class ScreenRefreshRateController extends BasePreferenceController implem
 
     @Override
     public int getAvailabilityStatus() {
-        return mHelper.getSupportedRefreshRateList().size() > 1
+        return (mHelper != null && mHelper.getSupportedRefreshRateList().size() > 1)
                 ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
     }
 
@@ -56,7 +56,9 @@ public class ScreenRefreshRateController extends BasePreferenceController implem
         super.displayPreference(screen);
 
         mPreference = screen.findPreference(getPreferenceKey());
-        mSettingObserver = new SettingObserver(mPreference);
+        if (mPreference != null) {
+            mSettingObserver = new SettingObserver(mPreference);
+        }
     }
 
     @Override
@@ -76,6 +78,9 @@ public class ScreenRefreshRateController extends BasePreferenceController implem
 
     @Override
     public void updateState(Preference preference) {
+        if (preference == null || mHelper == null) {
+            return;
+        }
         String summary = null;
 
         final int minRefreshRate = mHelper.getMinimumRefreshRate();
@@ -86,7 +91,7 @@ public class ScreenRefreshRateController extends BasePreferenceController implem
                 0, UserHandle.USER_CURRENT) != 0;
         final ArrayList<Integer> supportedList = mHelper.getSupportedRefreshRateList();
 
-        if (extremeMode && supportedList.size() > 0) {
+        if (extremeMode && supportedList != null && !supportedList.isEmpty()) {
             final int maxAllowed = supportedList.get(supportedList.size() - 1);
             summary = String.valueOf(maxAllowed) + " Hz";
         } else if (minRefreshRate == DisplayRefreshRateHelper.ADAPTIVE_REFRESH_RATE) {
@@ -114,13 +119,14 @@ public class ScreenRefreshRateController extends BasePreferenceController implem
         private final Preference mPreference;
 
         SettingObserver(Preference preference) {
-            super(new Handler());
+            super(new Handler(Looper.getMainLooper()));
             mPreference = preference;
         }
 
         public void register(ContentResolver cr) {
             cr.registerContentObserver(mMinUri, false, this);
             cr.registerContentObserver(mPeakUri, false, this);
+            cr.registerContentObserver(mExtremeUri, false, this);
         }
 
         public void unregister(ContentResolver cr) {
@@ -129,7 +135,9 @@ public class ScreenRefreshRateController extends BasePreferenceController implem
 
         @Override
         public void onChange(boolean selfChange) {
-            updateState(mPreference);
+            if (mPreference != null) {
+                updateState(mPreference);
+            }
         }
     }
 }

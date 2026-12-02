@@ -7,6 +7,7 @@
 package com.android.settings.deviceinfo.firmwareversion
 
 import android.animation.ValueAnimator
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -104,7 +105,13 @@ class ExpressiveOSLogoPreference :
             Log.w(TAG, "queryIntentActivities() returns empty")
             return true
         }
-        context.startActivity(intent)
+        try {
+            context.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "Unable to open URL: $WEBSITE_URL", e)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Permission denied opening URL: $WEBSITE_URL", e)
+        }
         return true
     }
 

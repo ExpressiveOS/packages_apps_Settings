@@ -54,6 +54,7 @@ import com.android.settingslib.core.lifecycle.events.OnStop;
 
 import java.net.InetAddress;
 import java.util.List;
+import java.util.Objects;
 
 public class PrivateDnsPreferenceController extends BasePreferenceController
         implements PreferenceControllerMixin, LifecycleObserver, OnStart, OnStop {
@@ -103,7 +104,7 @@ public class PrivateDnsPreferenceController extends BasePreferenceController
             return UNSUPPORTED_ON_DEVICE;
         }
         final UserManager userManager = mContext.getSystemService(UserManager.class);
-        if (userManager.isAdminUser()) return AVAILABLE;
+        if (userManager != null && userManager.isAdminUser()) return AVAILABLE;
         return DISABLED_FOR_USER;
     }
 
@@ -120,17 +121,21 @@ public class PrivateDnsPreferenceController extends BasePreferenceController
         for (Uri uri : SETTINGS_URIS) {
             mContext.getContentResolver().registerContentObserver(uri, false, mSettingsObserver);
         }
-        final Network defaultNetwork = mConnectivityManager.getActiveNetwork();
-        if (defaultNetwork != null) {
-            mLatestLinkProperties = mConnectivityManager.getLinkProperties(defaultNetwork);
+        if (mConnectivityManager != null) {
+            final Network defaultNetwork = mConnectivityManager.getActiveNetwork();
+            if (defaultNetwork != null) {
+                mLatestLinkProperties = mConnectivityManager.getLinkProperties(defaultNetwork);
+            }
+            mConnectivityManager.registerDefaultNetworkCallback(mNetworkCallback, mHandler);
         }
-        mConnectivityManager.registerDefaultNetworkCallback(mNetworkCallback, mHandler);
     }
 
     @Override
     public void onStop() {
         mContext.getContentResolver().unregisterContentObserver(mSettingsObserver);
-        mConnectivityManager.unregisterNetworkCallback(mNetworkCallback);
+        if (mConnectivityManager != null) {
+            mConnectivityManager.unregisterNetworkCallback(mNetworkCallback);
+        }
     }
 
     @Override
@@ -165,36 +170,39 @@ public class PrivateDnsPreferenceController extends BasePreferenceController
                 }
                 final String privateDnsHostname =
                         ConnectivitySettingsManager.getPrivateDnsHostname(mContext);
-                final String cloudflareHostname =
-                        res.getString(R.string.private_dns_hostname_cloudflare);
-                final String cloudflareblockmalwareHostname =
-                        res.getString(R.string.private_dns_hostname_cloudflare_block_malware);
-                final String cloudflareblockmalwaresndsdultcontentHostname =
-                        res.getString(R.string.private_dns_hostname_cloudflare_block_malware_and_adult_content);
-                final String adguardHostname =
-                        res.getString(R.string.private_dns_hostname_adguard);
-                final String opendnsHostname =
-                        res.getString(R.string.private_dns_hostname_open_dns);
-                final String cleanbrowsingHostname =
-                        res.getString(R.string.private_dns_hostname_cleanbrowsing);
-                final String quad9Hostname =
-                        res.getString(R.string.private_dns_hostname_quad9);
-                final String quad9unsecuredHostname =
-                        res.getString(R.string.private_dns_hostname_quad9_unsecured);
-                final String quad9ecsHostname =
-                        res.getString(R.string.private_dns_hostname_quad9_ecs);
-                final String quad9unsecuredecsHostname =
-                        res.getString(R.string.private_dns_hostname_quad9_unsecured_ecs);
-                if (privateDnsHostname.equals(cloudflareHostname)) {
+                if (privateDnsHostname == null) {
+                    return "";
+                }
+                if (Objects.equals(privateDnsHostname,
+                        res.getString(R.string.private_dns_hostname_cloudflare))) {
                     return res.getString(R.string.private_dns_mode_cloudflare);
-                } else if (privateDnsHostname.equals(adguardHostname)) {
+                } else if (Objects.equals(privateDnsHostname,
+                        res.getString(R.string.private_dns_hostname_cloudflare_block_malware))) {
+                    return res.getString(R.string.private_dns_mode_cloudflare_block_malware);
+                } else if (Objects.equals(privateDnsHostname,
+                        res.getString(R.string.private_dns_hostname_cloudflare_block_malware_and_adult_content))) {
+                    return res.getString(R.string.private_dns_mode_cloudflare_block_malware_and_adult_content);
+                } else if (Objects.equals(privateDnsHostname,
+                        res.getString(R.string.private_dns_hostname_adguard))) {
                     return res.getString(R.string.private_dns_mode_adguard);
-                } else if (privateDnsHostname.equals(opendnsHostname)) {
+                } else if (Objects.equals(privateDnsHostname,
+                        res.getString(R.string.private_dns_hostname_open_dns))) {
                     return res.getString(R.string.private_dns_mode_open_dns);
-                } else if (privateDnsHostname.equals(cleanbrowsingHostname)) {
+                } else if (Objects.equals(privateDnsHostname,
+                        res.getString(R.string.private_dns_hostname_cleanbrowsing))) {
                     return res.getString(R.string.private_dns_mode_cleanbrowsing);
-                } else if (privateDnsHostname.equals(quad9Hostname)) {
+                } else if (Objects.equals(privateDnsHostname,
+                        res.getString(R.string.private_dns_hostname_quad9))) {
                     return res.getString(R.string.private_dns_mode_quad9);
+                } else if (Objects.equals(privateDnsHostname,
+                        res.getString(R.string.private_dns_hostname_quad9_unsecured))) {
+                    return res.getString(R.string.private_dns_mode_quad9_unsecured);
+                } else if (Objects.equals(privateDnsHostname,
+                        res.getString(R.string.private_dns_hostname_quad9_ecs))) {
+                    return res.getString(R.string.private_dns_mode_quad9_ecs);
+                } else if (Objects.equals(privateDnsHostname,
+                        res.getString(R.string.private_dns_hostname_quad9_unsecured_ecs))) {
+                    return res.getString(R.string.private_dns_mode_quad9_unsecured_ecs);
                 }
                 return privateDnsHostname;
         }
