@@ -87,6 +87,12 @@
             android:fragment="com.android.settings.display.ScreenTimeoutSettings"
             settings:controller="com.android.settings.display.ScreenTimeoutPreferenceController"/>
 
+        <org.expressiveos.settings.preferences.SystemSettingSwitchPreference
+            android:key="pocket_judge"
+            android:title="@string/proximity_wake_title"
+            android:summary="@string/proximity_wake_summary"
+            settings:requiresConfig="@*android:bool/config_pocketModeSupported" />
+
         <org.expressiveos.settings.preferences.DeviceConfigSwitchPreference
             android:key="flip_to_screen_off"
             android:title="@string/face_down_sleep_title"
@@ -116,6 +122,10 @@
             android:persistent="false"
             android:title="@string/accessibility_text_reading_options_title"
             settings:controller="com.android.settings.accessibility.TextReadingFragmentForDisplaySettingsController"/>
+
+        <com.android.settings.display.DensityPreference
+            android:key="density"
+            android:title="@string/developer_smallest_width" />
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -191,7 +201,7 @@
             android:fragment="org.expressiveos.settings.display.refreshrate.ScreenRefreshRateFragment"
             settings:controller="org.expressiveos.settings.display.refreshrate.ScreenRefreshRateController"/>
 
-        <ListPreference
+        <!--<ListPreference
             android:key="min_refresh_rate"
             android:title="@string/min_refresh_rate_title"
             android:summary="@string/summary_placeholder"
@@ -201,7 +211,7 @@
             android:key="peak_refresh_rate_list"
             android:title="@string/max_refresh_rate_title"
             android:summary="@string/summary_placeholder"
-            settings:controller="com.android.settings.display.PeakRefreshRateListPreferenceController" />
+            settings:controller="com.android.settings.display.PeakRefreshRateListPreferenceController" />-->
 
         <Preference
             android:key="blur_settings"
