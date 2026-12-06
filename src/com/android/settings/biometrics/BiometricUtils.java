@@ -190,6 +190,7 @@ public class BiometricUtils {
             return;
         }
         removeGatekeeperPasswordHandle(context, getGatekeeperPasswordHandle(data));
+        data.removeExtra(ChooseLockSettingsHelper.EXTRA_KEY_GK_PW_HANDLE);
     }
 
     /**
