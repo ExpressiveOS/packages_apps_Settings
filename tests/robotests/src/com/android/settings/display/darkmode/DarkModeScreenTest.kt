@@ -28,7 +28,10 @@ import com.android.settings.Settings
 import com.android.settings.SettingsActivity.EXTRA_FRAGMENT_ARG_KEY
 import com.android.settingslib.PrimarySwitchPreference
 import com.android.settingslib.metadata.PreferenceLifecycleContext
+import android.provider.Settings as AndroidSettings
+import com.android.settingslib.metadata.PreferenceHierarchy
 import com.android.settingslib.metadata.PreferenceMetadata
+import kotlinx.coroutines.CoroutineScope
 import com.android.settingslib.preference.createAndBindWidget
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
@@ -173,6 +176,16 @@ class DarkModeScreenTest() {
 
         assertThat(underTest.hasExtra(EXTRA_FRAGMENT_ARG_KEY)).isTrue()
         assertThat(underTest.getStringExtra(EXTRA_FRAGMENT_ARG_KEY)).isEqualTo("preference_key")
+    }
+
+    @Test
+    fun getPreferenceHierarchy_pureBlackGroupedInsideDarkThemeGroup() {
+        val hierarchy =
+            preferenceScreenCreator.getPreferenceHierarchy(context, mock<CoroutineScope>())
+        val optionsGroup = hierarchy.find("dark_theme_group") as? PreferenceHierarchy
+
+        assertThat(optionsGroup).isNotNull()
+        assertThat(optionsGroup!!.find(AndroidSettings.Secure.EOS_BLACK_THEME)).isNotNull()
     }
 }
 
