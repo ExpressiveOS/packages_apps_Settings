@@ -148,9 +148,19 @@ public class FingerprintEnrollFindSensor extends BiometricEnrollBase implements
         // adb shell am start -a android.app.action.SET_NEW_PASSWORD
         if (mToken == null && BiometricUtils.containsGatekeeperPasswordHandle(getIntent())) {
             fingerprintManager.generateChallenge(mUserId, (sensorId, userId, challenge) -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 mChallenge = challenge;
                 mSensorId = sensorId;
-                mToken = BiometricUtils.requestGatekeeperHat(this, getIntent(), mUserId, challenge);
+                try {
+                    mToken = BiometricUtils.requestGatekeeperHat(
+                            this, getIntent(), mUserId, challenge);
+                } catch (IllegalStateException e) {
+                    Log.e(TAG, "Unable to request Gatekeeper HAT, finishing enrollment", e);
+                    finish();
+                    return;
+                }
 
                 // Put this into the intent. This is really just to work around the fact that the
                 // enrollment sidecar gets the HAT from the activity's intent, rather than having
