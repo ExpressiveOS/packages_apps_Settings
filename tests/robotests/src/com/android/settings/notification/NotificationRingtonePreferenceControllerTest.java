@@ -82,14 +82,14 @@ public class NotificationRingtonePreferenceControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_NOTIFICATION_VIBRATION_IN_SOUND_URI)
-    public void isAvailable_whenFlagsNotificationVibrationInSoundUri_isFalse() {
+    public void isAvailable_whenFlagsNotificationVibrationInSoundUri_isTrue() {
         when(mMockResources
                 .getBoolean(com.android.internal.R.bool.config_ringtoneVibrationSettingsSupported))
                 .thenReturn(true);
         when(mMockResources.getBoolean(R.bool.config_show_notification_ringtone))
                 .thenReturn(true);
 
-        assertThat(mController.isAvailable()).isFalse();
+        assertThat(mController.isAvailable()).isTrue();
     }
 
     @Test
