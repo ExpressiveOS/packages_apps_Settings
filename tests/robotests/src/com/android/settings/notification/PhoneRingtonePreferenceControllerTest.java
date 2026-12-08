@@ -105,13 +105,15 @@ public class PhoneRingtonePreferenceControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_RINGTONE_HAPTICS_CUSTOMIZATION)
-    public void isAvailable_vibrationSupported_shouldReturnFalse() {
+    public void isAvailable_vibrationSupported_shouldReturnTrue() {
         when(mMockResources
                 .getBoolean(com.android.internal.R.bool.config_ringtoneVibrationSettingsSupported))
                 .thenReturn(true);
+        when(mMockResources.getBoolean(com.android.settings.R.bool.config_show_sim_info))
+                .thenReturn(true);
         when(mTelephonyManager.isDeviceVoiceCapable()).thenReturn(true);
 
-        assertThat(mController.isAvailable()).isFalse();
+        assertThat(mController.isAvailable()).isTrue();
     }
 
     @Test

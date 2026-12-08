@@ -18,7 +18,6 @@ package com.android.settings.notification;
 
 import android.content.Context;
 import android.media.RingtoneManager;
-import android.media.audio.Flags;
 
 import com.android.settings.Utils;
 
@@ -37,19 +36,13 @@ public class PhoneRingtonePreferenceController extends RingtonePreferenceControl
 
     @Override
     public boolean isAvailable() {
-        if (isRingtoneVibrationEnabled()) {
-            return false;
-        }
+        // Keep AOSP phone_ringtone visible on devices with config_ringtoneVibrationSettingsSupported
+        // because ExpressiveOS ships AOSP Settings rather than SettingsGoogle's combined UI.
         return Utils.isVoiceCapable(mContext);
     }
 
     @Override
     public int getRingtoneType() {
         return RingtoneManager.TYPE_RINGTONE;
-    }
-
-    private boolean isRingtoneVibrationEnabled() {
-        return Flags.enableRingtoneHapticsCustomization() && mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_ringtoneVibrationSettingsSupported);
     }
 }
