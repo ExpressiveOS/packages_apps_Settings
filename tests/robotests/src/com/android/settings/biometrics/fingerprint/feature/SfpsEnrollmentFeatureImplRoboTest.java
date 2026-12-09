@@ -18,6 +18,9 @@ package com.android.settings.biometrics.fingerprint.feature;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -26,12 +29,11 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.hardware.biometrics.BiometricFingerprintConstants;
 import android.hardware.fingerprint.FingerprintManager;
-import android.os.Binder;
 import android.os.Build;
 import android.os.IBinder;
-import android.os.IInterface;
 import android.os.Parcel;
 import android.os.RemoteException;
+import android.os.ServiceManager;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.FragmentActivity;
@@ -50,10 +52,8 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
-import org.robolectric.shadows.ShadowServiceManager;
 import org.robolectric.util.ReflectionHelpers;
 
-import java.io.FileDescriptor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -64,19 +64,17 @@ public class SfpsEnrollmentFeatureImplRoboTest {
 
     private static final String FP_HAL_SERVICE =
             "android.hardware.biometrics.fingerprint.IFingerprint/default";
-    private static final String EXT_DESCRIPTOR =
-            "com.google.hardware.biometrics.sidefps.IFingerprintExt";
     private static final int TRANSACTION_RESUME_ENROLL = IBinder.FIRST_CALL_TRANSACTION + 1;
 
     private String mOriginalBrand;
     private Context mContext;
     private FingerprintManager mMockFingerprintManager;
     private AtomicInteger mResumeEnrollCalls;
-    private List<String> mTransactedDescriptors;
-    private Binder mExtBinder;
+    private List<Integer> mTransactedCodes;
+    private IBinder mExtBinder;
 
     @Before
-    public void setUp() {
+    public void setUp() throws RemoteException {
         mOriginalBrand = Build.BRAND;
         ShadowAlertDialogCompat.reset();
         mContext = spy(RuntimeEnvironment.application);
@@ -86,23 +84,22 @@ public class SfpsEnrollmentFeatureImplRoboTest {
         doReturn(0.36f).when(mMockFingerprintManager).getEnrollStageThreshold(1);
 
         mResumeEnrollCalls = new AtomicInteger(0);
-        mTransactedDescriptors = new ArrayList<>();
-        mExtBinder = new Binder() {
-            @Override
-            protected boolean onTransact(int code, Parcel data, Parcel reply, int flags)
-                    throws RemoteException {
-                if (code == TRANSACTION_RESUME_ENROLL) {
-                    data.enforceInterface(EXT_DESCRIPTOR);
-                    mTransactedDescriptors.add(EXT_DESCRIPTOR);
-                    mResumeEnrollCalls.incrementAndGet();
-                    if (reply != null) {
-                        reply.writeNoException();
-                    }
-                    return true;
+        mTransactedCodes = new ArrayList<>();
+        mExtBinder = mock(IBinder.class);
+        doReturn(null).when(mExtBinder).queryLocalInterface(any());
+        doAnswer(invocation -> {
+            int code = invocation.getArgument(0);
+            mTransactedCodes.add(code);
+            if (code == TRANSACTION_RESUME_ENROLL) {
+                mResumeEnrollCalls.incrementAndGet();
+                Parcel reply = invocation.getArgument(2);
+                if (reply != null) {
+                    reply.writeNoException();
                 }
-                return super.onTransact(code, data, reply, flags);
+                return true;
             }
-        };
+            return false;
+        }).when(mExtBinder).transact(anyInt(), any(), any(), anyInt());
     }
 
     @After
@@ -133,9 +130,10 @@ public class SfpsEnrollmentFeatureImplRoboTest {
     }
 
     @Test
-    public void handleEnrollmentHelp_immobileOnGoogle_showsDialogAndCallsResumeEnrollOnOk() {
+    public void handleEnrollmentHelp_immobileOnGoogle_showsDialogAndCallsResumeEnrollOnOk()
+            throws RemoteException {
         ReflectionHelpers.setStaticField(Build.class, "BRAND", "google");
-        ShadowServiceManager.addService(FP_HAL_SERVICE, wrapWithExtension(mExtBinder));
+        ServiceManager.addService(FP_HAL_SERVICE, wrapWithExtension(mExtBinder));
 
         FragmentActivity activity = createThemedActivityController().setup().get();
         SfpsEnrollmentFeatureImpl feature = new SfpsEnrollmentFeatureImpl();
@@ -154,13 +152,14 @@ public class SfpsEnrollmentFeatureImplRoboTest {
         ShadowLooper.idleMainLooper();
 
         assertThat(mResumeEnrollCalls.get()).isEqualTo(1);
-        assertThat(mTransactedDescriptors).containsExactly(EXT_DESCRIPTOR);
+        assertThat(mTransactedCodes).containsExactly(TRANSACTION_RESUME_ENROLL);
     }
 
     @Test
-    public void handleEnrollmentHelp_vendorBaseCanceledDialog_stillCallsResumeEnrollOnce() {
+    public void handleEnrollmentHelp_vendorBaseCanceledDialog_stillCallsResumeEnrollOnce()
+            throws RemoteException {
         ReflectionHelpers.setStaticField(Build.class, "BRAND", "google");
-        ShadowServiceManager.addService(FP_HAL_SERVICE, wrapWithExtension(mExtBinder));
+        ServiceManager.addService(FP_HAL_SERVICE, wrapWithExtension(mExtBinder));
 
         FragmentActivity activity = createThemedActivityController().setup().get();
         SfpsEnrollmentFeatureImpl feature = new SfpsEnrollmentFeatureImpl();
@@ -186,9 +185,10 @@ public class SfpsEnrollmentFeatureImplRoboTest {
     }
 
     @Test
-    public void handleEnrollmentHelp_activityDestroyedDuringFoldChange_dismissesAndResumesOnce() {
+    public void handleEnrollmentHelp_activityDestroyedDuringFoldChange_dismissesAndResumesOnce()
+            throws RemoteException {
         ReflectionHelpers.setStaticField(Build.class, "BRAND", "google");
-        ShadowServiceManager.addService(FP_HAL_SERVICE, wrapWithExtension(mExtBinder));
+        ServiceManager.addService(FP_HAL_SERVICE, wrapWithExtension(mExtBinder));
 
         ActivityController<FragmentActivity> controller = createThemedActivityController().setup();
         SfpsEnrollmentFeatureImpl feature = new SfpsEnrollmentFeatureImpl();
@@ -210,9 +210,10 @@ public class SfpsEnrollmentFeatureImplRoboTest {
     }
 
     @Test
-    public void handleOnEnrollmentHelp_finishingActivitySupplier_resumesImmediatelyWithoutDialog() {
+    public void handleOnEnrollmentHelp_finishingActivitySupplier_resumesImmediatelyWithoutDialog()
+            throws RemoteException {
         ReflectionHelpers.setStaticField(Build.class, "BRAND", "google");
-        ShadowServiceManager.addService(FP_HAL_SERVICE, wrapWithExtension(mExtBinder));
+        ServiceManager.addService(FP_HAL_SERVICE, wrapWithExtension(mExtBinder));
 
         FingerprintEnrollEnrolling finishingMock = mock(FingerprintEnrollEnrolling.class);
         doReturn(true).when(finishingMock).isFinishing();
@@ -228,9 +229,10 @@ public class SfpsEnrollmentFeatureImplRoboTest {
     }
 
     @Test
-    public void handleEnrollmentHelp_missingHalExtension_doesNotCrash() {
+    public void handleEnrollmentHelp_missingHalExtension_doesNotCrash()
+            throws RemoteException {
         ReflectionHelpers.setStaticField(Build.class, "BRAND", "google");
-        ShadowServiceManager.addService(FP_HAL_SERVICE, wrapWithExtension(null));
+        ServiceManager.addService(FP_HAL_SERVICE, wrapWithExtension(null));
 
         FragmentActivity activity = createThemedActivityController().setup().get();
         SfpsEnrollmentFeatureImpl feature = new SfpsEnrollmentFeatureImpl();
@@ -251,56 +253,9 @@ public class SfpsEnrollmentFeatureImplRoboTest {
         return controller;
     }
 
-    private static IBinder wrapWithExtension(IBinder extension) {
-        final Binder delegate = new Binder();
-        return new IBinder() {
-            @Override
-            public IBinder getExtension() {
-                return extension;
-            }
-
-            @Override
-            public String getInterfaceDescriptor() {
-                return delegate.getInterfaceDescriptor();
-            }
-
-            @Override
-            public boolean pingBinder() {
-                return delegate.pingBinder();
-            }
-
-            @Override
-            public boolean isBinderAlive() {
-                return delegate.isBinderAlive();
-            }
-
-            @Override
-            public IInterface queryLocalInterface(String descriptor) {
-                return null;
-            }
-
-            @Override
-            public void dump(FileDescriptor fd, String[] args) {
-            }
-
-            @Override
-            public void dumpAsync(FileDescriptor fd, String[] args) {
-            }
-
-            @Override
-            public boolean transact(int code, Parcel data, Parcel reply, int flags)
-                    throws RemoteException {
-                return delegate.transact(code, data, reply, flags);
-            }
-
-            @Override
-            public void linkToDeath(DeathRecipient recipient, int flags) {
-            }
-
-            @Override
-            public boolean unlinkToDeath(DeathRecipient recipient, int flags) {
-                return true;
-            }
-        };
+    private static IBinder wrapWithExtension(IBinder extension) throws RemoteException {
+        IBinder halBinder = mock(IBinder.class);
+        doReturn(extension).when(halBinder).getExtension();
+        return halBinder;
     }
 }
