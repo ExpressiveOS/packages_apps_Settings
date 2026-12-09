@@ -95,6 +95,7 @@ public class SfpsEnrollmentFeatureImplRoboTest {
                 Parcel reply = invocation.getArgument(2);
                 if (reply != null) {
                     reply.writeNoException();
+                    reply.setDataPosition(0);
                 }
                 return true;
             }
@@ -104,6 +105,7 @@ public class SfpsEnrollmentFeatureImplRoboTest {
 
     @After
     public void tearDown() {
+        ShadowLooper.idleMainLooper();
         ReflectionHelpers.setStaticField(Build.class, "BRAND", mOriginalBrand);
         ShadowAlertDialogCompat.reset();
     }
