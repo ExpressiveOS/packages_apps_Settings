@@ -1809,4 +1809,9 @@
         <item>com.android.systemui</item>
         <item>com.android.settings</item>
     </string-array>
+
+    <!-- Fallback vendor acquisition guidance for Side-FPS fingerprint enrollment. -->
+    <string-array name="fingerprint_acquired_vendor">
+        <item>Change the position of your finger slightly each time</item>
+    </string-array>
 </resources>
