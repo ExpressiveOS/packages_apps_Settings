@@ -6810,7 +6810,7 @@
                 android:permission="android.permission.WRITE_SECURE_SETTINGS"
                 android:excludeFromRecents="true"
                 android:launchMode="singleTop"
-                android:taskAffinity="com.android.settings" />
+                android:taskAffinity="org.expressiveos.settings.whatsnew" />
 
         <!-- Screen refresh rate -->
         <activity android:name="Settings$ScreenRefreshRateActivity"
