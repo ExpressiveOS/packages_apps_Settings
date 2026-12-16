@@ -24,6 +24,7 @@ import static com.android.settings.display.AODSchedulePreferenceController.MODE_
 
 import android.app.Activity;
 import android.app.TimePickerDialog;
+import android.content.Context;
 import android.os.Bundle;
 import android.os.UserHandle;
 import android.provider.Settings;
@@ -110,6 +111,8 @@ public class AODSchedule extends SettingsPreferenceFragment implements
 
     @Override
     public boolean onPreferenceClick(Preference preference) {
+        final Context context = getContext();
+        if (context == null) return false;
         final String[] times = getCustomTimeSetting();
         final boolean isSince = preference == mSincePref;
         final int hour, minute;
@@ -124,8 +127,8 @@ public class AODSchedule extends SettingsPreferenceFragment implements
         }
         final TimePickerDialog.OnTimeSetListener listener = (view, hourOfDay, minute1) ->
                 updateTimeSetting(isSince, hourOfDay, minute1);
-        final TimePickerDialog dialog = new TimePickerDialog(getContext(), listener,
-                hour, minute, DateFormat.is24HourFormat(getContext()));
+        final TimePickerDialog dialog = new TimePickerDialog(context, listener,
+                hour, minute, DateFormat.is24HourFormat(context));
         dialog.show();
         return true;
     }
@@ -196,7 +199,9 @@ public class AODSchedule extends SettingsPreferenceFragment implements
             return;
         }
 
-        final String outputFormat = DateFormat.is24HourFormat(getContext()) ? "HH:mm" : "hh:mm a";
+        final Context context = getContext();
+        if (context == null) return;
+        final String outputFormat = DateFormat.is24HourFormat(context) ? "HH:mm" : "hh:mm a";
         final DateTimeFormatter outputFormatter = DateTimeFormatter.ofPattern(outputFormat);
         final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm");
         final LocalTime sinceDT = LocalTime.parse(times[0], formatter);
