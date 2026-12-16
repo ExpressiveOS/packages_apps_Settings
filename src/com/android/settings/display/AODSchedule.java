@@ -22,12 +22,15 @@ import static com.android.settings.display.AODSchedulePreferenceController.MODE_
 import static com.android.settings.display.AODSchedulePreferenceController.MODE_MIXED_SUNSET;
 import static com.android.settings.display.AODSchedulePreferenceController.MODE_MIXED_SUNRISE;
 
+import android.app.Activity;
 import android.app.TimePickerDialog;
 import android.os.Bundle;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.text.format.DateFormat;
 
+import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 
@@ -39,6 +42,7 @@ import com.android.settingslib.search.SearchIndexable;
 
 import java.time.format.DateTimeFormatter;
 import java.time.LocalTime;
+import java.util.Locale;
 
 @SearchIndexable
 public class AODSchedule extends SettingsPreferenceFragment implements
@@ -47,7 +51,9 @@ public class AODSchedule extends SettingsPreferenceFragment implements
     public static final BaseSearchIndexProvider SEARCH_INDEX_DATA_PROVIDER =
             new BaseSearchIndexProvider(R.xml.always_on_display_schedule);
 
-    private static final String MODE_KEY = "doze_always_on_auto_mode";
+    private static final String MODE_KEY = Settings.Secure.DOZE_ALWAYS_ON_AUTO_MODE;
+    private static final String DEFAULT_SINCE = "20:00";
+    private static final String DEFAULT_TILL = "07:00";
     private static final String SINCE_PREF_KEY = "doze_always_on_auto_since";
     private static final String TILL_PREF_KEY = "doze_always_on_auto_till";
 
@@ -87,10 +93,15 @@ public class AODSchedule extends SettingsPreferenceFragment implements
 
     @Override
     public boolean onPreferenceChange(Preference preference, Object objValue) {
+        final Activity activity = getActivity();
+        if (activity == null) return false;
         final int value = Integer.parseInt((String) objValue);
         final int index = mModePref.findIndexOfValue((String) objValue);
-        mModePref.setSummary(mModePref.getEntries()[index]);
-        Settings.Secure.putIntForUser(getActivity().getContentResolver(),
+        final CharSequence[] entries = mModePref.getEntries();
+        if (entries != null && index >= 0 && index < entries.length) {
+            mModePref.setSummary(entries[index]);
+        }
+        Settings.Secure.putIntForUser(activity.getContentResolver(),
                 MODE_KEY, value, UserHandle.USER_CURRENT);
         updateTimeEnablement(value);
         updateTimeSummary(value);
@@ -119,11 +130,48 @@ public class AODSchedule extends SettingsPreferenceFragment implements
         return true;
     }
 
+    @VisibleForTesting
+    static String[] parseCustomTimeSetting(@Nullable String value) {
+        if (value == null || value.isEmpty()) {
+            return new String[] { DEFAULT_SINCE, DEFAULT_TILL };
+        }
+        final String[] parts = value.split(",", 0);
+        if (parts.length != 2) {
+            return new String[] { DEFAULT_SINCE, DEFAULT_TILL };
+        }
+        final String since = normalizeTimeToken(parts[0]);
+        final String till = normalizeTimeToken(parts[1]);
+        if (since == null || till == null) {
+            return new String[] { DEFAULT_SINCE, DEFAULT_TILL };
+        }
+        return new String[] { since, till };
+    }
+
+    @Nullable
+    private static String normalizeTimeToken(@Nullable String token) {
+        if (token == null) return null;
+        final String[] hm = token.trim().split(":", 0);
+        if (hm.length != 2) return null;
+        try {
+            final int hour = Integer.parseInt(hm[0].trim());
+            final int minute = Integer.parseInt(hm[1].trim());
+            if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+                return null;
+            }
+            return String.format(Locale.US, "%02d:%02d", hour, minute);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     private String[] getCustomTimeSetting() {
-        final String value = Settings.Secure.getStringForUser(getActivity().getContentResolver(),
+        final Activity activity = getActivity();
+        if (activity == null) {
+            return new String[] { DEFAULT_SINCE, DEFAULT_TILL };
+        }
+        final String value = Settings.Secure.getStringForUser(activity.getContentResolver(),
                 Settings.Secure.DOZE_ALWAYS_ON_AUTO_TIME, UserHandle.USER_CURRENT);
-        if (value == null || value.isEmpty()) return new String[] { "20:00", "07:00" };
-        return value.split(",", 0);
+        return parseCustomTimeSetting(value);
     }
 
     private void updateTimeEnablement(int mode) {
@@ -167,15 +215,11 @@ public class AODSchedule extends SettingsPreferenceFragment implements
     }
 
     private void updateTimeSetting(boolean since, int hour, int minute) {
+        final Activity activity = getActivity();
+        if (activity == null) return;
         final String[] times = getCustomTimeSetting();
-        String nHour = "";
-        String nMinute = "";
-        if (hour < 10) nHour += "0";
-        if (minute < 10) nMinute += "0";
-        nHour += String.valueOf(hour);
-        nMinute += String.valueOf(minute);
-        times[since ? 0 : 1] = nHour + ":" + nMinute;
-        Settings.Secure.putStringForUser(getActivity().getContentResolver(),
+        times[since ? 0 : 1] = String.format(Locale.US, "%02d:%02d", hour, minute);
+        Settings.Secure.putStringForUser(activity.getContentResolver(),
                 Settings.Secure.DOZE_ALWAYS_ON_AUTO_TIME,
                 times[0] + "," + times[1], UserHandle.USER_CURRENT);
         updateTimeSummary(times, Integer.parseInt(mModePref.getValue()));
