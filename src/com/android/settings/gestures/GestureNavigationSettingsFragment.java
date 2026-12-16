@@ -44,6 +44,7 @@ import com.android.settingslib.widget.ButtonPreference;
 import com.android.settingslib.widget.SliderPreference;
 
 import java.text.NumberFormat;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -62,8 +63,10 @@ public class GestureNavigationSettingsFragment extends DashboardFragment {
     private static final String LEFT_EDGE_SEEKBAR_KEY = "gesture_left_back_sensitivity";
     private static final String RIGHT_EDGE_SEEKBAR_KEY = "gesture_right_back_sensitivity";
     private static final String GESTURE_TUTORIAL_KEY = "assistant_gesture_navigation_tutorial";
+    private static final String GESTURE_HINT_KEY = "navigation_bar_hint";
     private static final String SHOW_IME_SPACE_KEY = "sysui_show_nav_bar_ime";
 
+    private static final String EXPRESSIVE_LAUNCHER_PACKAGE_NAME = "dev.launcher.expressive.l3";
     private static final String IME_NAV_BAR_SPACE_OVERLAY =
             "com.android.systemui.overlay.imenavbarspace";
     final Intent mLaunchTutorialIntent =  new Intent(ACTION_GESTURE_SANDBOX)
@@ -101,6 +104,7 @@ public class GestureNavigationSettingsFragment extends DashboardFragment {
         initSliderPreference(LEFT_EDGE_SEEKBAR_KEY);
         initSliderPreference(RIGHT_EDGE_SEEKBAR_KEY);
         initTutorialButton();
+        initGestureHintPreference();
         initImeSpacePreference();
     }
 
@@ -152,6 +156,16 @@ public class GestureNavigationSettingsFragment extends DashboardFragment {
         pref.setOnClickListener(preference -> {
             startActivity(mLaunchTutorialIntent);
         });
+    }
+
+    private void initGestureHintPreference() {
+        // The recents provider draws the hint, and only Expressive Launcher reads this setting.
+        final Preference pref = getPreferenceScreen().findPreference(GESTURE_HINT_KEY);
+        pref.setVisible(isGestureHintToggleAvailable(getContext()));
+    }
+
+    private static boolean isGestureHintToggleAvailable(Context context) {
+        return EXPRESSIVE_LAUNCHER_PACKAGE_NAME.equals(getRecentsPackageName(context));
     }
 
     private static String getRecentsPackageName(Context context) {
@@ -277,6 +291,15 @@ public class GestureNavigationSettingsFragment extends DashboardFragment {
                 @Override
                 protected boolean isPageSearchEnabled(Context context) {
                     return SystemNavigationPreferenceController.isGestureAvailable(context);
+                }
+
+                @Override
+                public List<String> getNonIndexableKeys(Context context) {
+                    final List<String> keys = super.getNonIndexableKeys(context);
+                    if (!isGestureHintToggleAvailable(context)) {
+                        keys.add(GESTURE_HINT_KEY);
+                    }
+                    return keys;
                 }
             };
 
