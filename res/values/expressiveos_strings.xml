@@ -188,6 +188,9 @@
     <string name="force_lte_ca_title">Carrier aggregation</string>
     <string name="game_space_summary">Enhance your gaming experience</string>
     <string name="game_space_title">Game space</string>
+    <string name="gesture_bar_category_title">Bottom of the screen</string>
+    <string name="gesture_hint_summary">Show the pill at the bottom of the screen. Gestures work the same without it</string>
+    <string name="gesture_hint_title">Gesture hint</string>
     <string name="gesture_wake">Fully wake</string>
     <string name="gesture_wake_ambient">Show Ambient</string>
     <string name="hardware_codename">Codename</string>
@@ -203,6 +206,8 @@
     <string name="incall_vibrate_connect_title">Vibrate on connect</string>
     <string name="incall_vibrate_disconnect_title">Vibrate on disconnect</string>
     <string name="incall_vibration_category">In-call vibration options</string>
+    <string name="keyboard_space_summary">Keep the row below the keyboard with the buttons to hide or switch it</string>
+    <string name="keyboard_space_title">Space under keyboard</string>
     <string name="local_app_backup_restore_summary">Save APKs and app data as normal tar archives in internal storage</string>
     <string name="local_app_backup_restore_title">Local app backup and restore</string>
     <string name="lock_screen_auto_pin_confirm_summary_custom">Unlock automatically if you input a correct PIN. This is slightly less secure than tapping Enter to confirm.</string>
@@ -213,6 +218,8 @@
     <string name="max_refresh_rate_title">Maximum refresh rate</string>
     <string name="min_refresh_rate_adaptive">Adaptive</string>
     <string name="min_refresh_rate_title">Minimum refresh rate</string>
+    <!-- Update feed the model page reads the maintainer from. Overlaid on builds with their own feed. -->
+    <string name="model_ota_builds_url" translatable="false">https://raw.githubusercontent.com/denson9874/expressiveos_ota/%1$s/builds/v2/%2$s.json</string>
     <string name="model_serial_hidden">Hidden</string>
     <string xmlns:ns0="urn:oasis:names:tc:xliff:document:1.2" name="model_serial_hidden_ends_in">Hidden, ends in <ns0:g id="last_four" example="1A2B">%1$s</ns0:g></string>
     <string name="multi_audio_focus_summary">Allow multiple apps to play audio simultaneously</string>

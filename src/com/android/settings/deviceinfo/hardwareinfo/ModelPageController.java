@@ -120,8 +120,6 @@ public class ModelPageController extends BasePreferenceController {
     private static final String WIKIPEDIA_SEARCH_URL =
             "https://en.wikipedia.org/w/api.php?action=query&format=json&list=search"
             + "&srlimit=1&srnamespace=0&srsearch=%s";
-    private static final String EVO_OTA_URL =
-            "https://raw.githubusercontent.com/denson9874/expressiveos_ota/%s/builds/v2/%s.json";
 
     // Branch lookup order for OTA JSON resolution. ExpressiveOS has a single
     // feed on main.
@@ -1263,7 +1261,7 @@ public class ModelPageController extends BasePreferenceController {
             String cacheSuffix, HttpCachePrefs cache) {
         try {
             NetworkUtils.FetchResult r = NetworkUtils.fetchWithStatus(
-                    String.format(EVO_OTA_URL, branch, codename),
+                    mContext.getString(R.string.model_ota_builds_url, branch, codename),
                     cache.buildHeaders(null));
 
             if (r.isNotModified()) {
