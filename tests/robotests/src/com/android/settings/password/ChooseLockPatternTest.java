@@ -65,6 +65,7 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestParameterInjector;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
 
@@ -379,6 +380,37 @@ public class ChooseLockPatternTest {
         fragment.onChosenLockSaveFinished(false, null);
 
         assertThat(event.getScreenInfos()).hasSize(1);
+    }
+
+    @Test
+    @Config(shadows = {
+            ShadowUtils.class,
+            ChooseLockPasswordTest.CompatShadowWindowManagerGlobal.class,
+    })
+    public void onChosenLockSaveFinished_withoutOnboardingHelper_preservesGatekeeperResultData() {
+        Intent intent = new IntentBuilder(application)
+                .setUserId(UserHandle.myUserId())
+                .setRequestGatekeeperPasswordHandle(true)
+                .build();
+
+        ChooseLockPattern activity = Robolectric.buildActivity(ChooseLockPattern.class, intent)
+                .setup().get();
+        ChooseLockPatternFragment fragment = (ChooseLockPatternFragment)
+                activity.getSupportFragmentManager().findFragmentById(R.id.main_content);
+        assertThat(fragment.mOnboardingHelper).isNull();
+
+        Intent resultData = new Intent();
+        resultData.putExtra(ChooseLockSettingsHelper.EXTRA_KEY_GK_PW_HANDLE, 123456789L);
+
+        fragment.onChosenLockSaveFinished(false, resultData);
+
+        assertThat(Shadows.shadowOf(activity).getResultCode())
+                .isEqualTo(ChooseLockPattern.RESULT_FINISHED);
+        Intent activityResult = Shadows.shadowOf(activity).getResultIntent();
+        assertThat(activityResult).isNotNull();
+        assertThat(activityResult.getLongExtra(
+                ChooseLockSettingsHelper.EXTRA_KEY_GK_PW_HANDLE, 0L))
+                .isEqualTo(123456789L);
     }
 
     private LockscreenCredential createPattern(String patternString) {

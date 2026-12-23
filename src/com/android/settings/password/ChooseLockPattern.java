@@ -1057,7 +1057,7 @@ public class ChooseLockPattern extends SettingsActivity {
             }
 
             getActivity().setResult(RESULT_FINISHED, mOnboardingHelper != null
-                    ? mOnboardingHelper.intentWithOnBoardingEvent(resultData) : null);
+                    ? mOnboardingHelper.intentWithOnBoardingEvent(resultData) : resultData);
             getActivity().finish();
         }
 
