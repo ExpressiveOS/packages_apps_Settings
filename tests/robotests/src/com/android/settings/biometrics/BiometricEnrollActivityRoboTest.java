@@ -181,4 +181,29 @@ public class BiometricEnrollActivityRoboTest {
         assertThat(activity.getParentalConsentHelper()).isNotNull();
         assertThat(activity.getParentalConsentHelper().isFaceConsentRequired()).isTrue();
     }
+
+    @Test
+    public void onActivityResult_chooseLockIntentWithoutGkPwHandle_doesNotForwardZeroGkHandle() {
+        when(mFaceManager.getEnrolledFaces(anyInt())).thenReturn(List.of());
+        Intent suwIntent = new Intent("android.settings.BIOMETRIC_ENROLL");
+        suwIntent.putExtra("isSetupFlow", true);
+        BiometricEnrollActivity activity =
+                Robolectric.buildActivity(BiometricEnrollActivity.class, suwIntent).create().get();
+        // Drain the initial ChooseLock activity launch triggered during onCreate().
+        Shadows.shadowOf(activity).getNextStartedActivity();
+
+        Intent dataWithoutGkHandle = new Intent();
+        dataWithoutGkHandle.putExtra(":settings:password_quality", 131072);
+
+        activity.onActivityResult(
+                /* requestCode= */ 1,
+                /* resultCode= */ com.android.settings.password.ChooseLockPattern.RESULT_FINISHED,
+                dataWithoutGkHandle);
+
+        Intent enrollIntent = Shadows.shadowOf(activity).getNextStartedActivity();
+        assertThat(enrollIntent).isNotNull();
+        assertThat(enrollIntent.hasExtra(
+                com.android.settings.password.ChooseLockSettingsHelper.EXTRA_KEY_GK_PW_HANDLE))
+                .isFalse();
+    }
 }

@@ -714,9 +714,9 @@ public class BiometricEnrollActivity extends InstrumentedActivity {
     }
 
     private void updateGatekeeperPasswordHandle(@Nullable Intent data) {
-        if (data == null) {
-            // ChooseLock/ConfirmLock can finish successfully without a result intent
-            Log.w(TAG, "No result data: keeping the current Gatekeeper password handle");
+        if (!BiometricUtils.containsGatekeeperPasswordHandle(data)) {
+            // ChooseLock/ConfirmLock can finish without a Gatekeeper password handle extra
+            Log.w(TAG, "No Gatekeeper password handle in result data: keeping the current handle");
             return;
         }
         mGkPwHandle = BiometricUtils.getGatekeeperPasswordHandle(data);

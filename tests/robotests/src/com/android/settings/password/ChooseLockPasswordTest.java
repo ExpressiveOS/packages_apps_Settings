@@ -45,11 +45,14 @@ import android.app.admin.DevicePolicyManager.PasswordComplexity;
 import android.app.admin.PasswordMetrics;
 import android.app.admin.PasswordPolicy;
 import android.content.Intent;
+import android.graphics.fonts.SystemFonts;
+import android.os.Build;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.text.FontConfig;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -84,16 +87,96 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowDrawable;
+import org.robolectric.shadows.ShadowNativeSystemFonts;
+import org.robolectric.shadows.ShadowWindowManagerGlobal;
+import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
+
+import java.io.File;
+import java.util.Collections;
+import java.util.Map;
 
 @RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(shadows = {
         SettingsShadowResources.class,
         ShadowLockPatternUtils.class,
         ShadowUtils.class,
         ShadowDevicePolicyManager.class,
+        ChooseLockPasswordTest.CompatShadowNativeSystemFonts.class,
+        ChooseLockPasswordTest.CompatShadowWindowManagerGlobal.class,
 })
 public class ChooseLockPasswordTest {
+
+    @Implements(value = SystemFonts.class, minSdk = Build.VERSION_CODES.S, isInAndroidSdk = false)
+    public static class CompatShadowNativeSystemFonts extends ShadowNativeSystemFonts {
+        @Implementation(minSdk = Build.VERSION_CODES.S)
+        protected static FontConfig getSystemFontConfigInternal(
+                String fontsXml,
+                String systemFontDir,
+                String oemXml,
+                String emojiXml,
+                String productFontDir,
+                Map<String, File> updatableFontMap,
+                long lastModifiedDate,
+                int configVersion) {
+            String fontDir = System.getProperty("robolectric.nativeruntime.fontdir");
+            if (fontDir == null || fontDir.isEmpty()) {
+                return new FontConfig(
+                        Collections.emptyList(),
+                        Collections.emptyList(),
+                        Collections.emptyList(),
+                        Collections.emptyList(),
+                        0L,
+                        0);
+            }
+            return Shadow.directlyOn(
+                    SystemFonts.class,
+                    "getSystemFontConfigInternal",
+                    ClassParameter.from(String.class, fontDir + "fonts.xml"),
+                    ClassParameter.from(String.class, fontDir),
+                    ClassParameter.from(String.class, null),
+                    ClassParameter.from(String.class, null),
+                    ClassParameter.from(String.class, null),
+                    ClassParameter.from(Map.class, updatableFontMap),
+                    ClassParameter.from(long.class, lastModifiedDate),
+                    ClassParameter.from(int.class, configVersion));
+        }
+    }
+
+    @Implements(className = "android.view.WindowManagerGlobal", isInAndroidSdk = false)
+    public static class CompatShadowWindowManagerGlobal extends ShadowWindowManagerGlobal {
+        @Override
+        protected WindowSessionDelegate createWindowSessionDelegate() {
+            return new WindowSessionDelegate() {
+                @Override
+                public Object addToDisplay(Object[] args) {
+                    try {
+                        Class<?> relayoutCls = Class.forName("android.view.WindowRelayoutResult");
+                        Object relayout = ReflectionHelpers.callConstructor(relayoutCls);
+                        Object[] expandedArgs = new Object[args.length + 1];
+                        System.arraycopy(args, 0, expandedArgs, 0, args.length);
+                        expandedArgs[args.length] = relayout;
+                        super.addToDisplay(expandedArgs);
+                        Class<?> resCls = Class.forName("android.view.AddWindowResult");
+                        Object addResult = ReflectionHelpers.callConstructor(resCls);
+                        ReflectionHelpers.setField(addResult, "relayoutResult", relayout);
+                        ReflectionHelpers.setField(addResult, "returnCode", 0);
+                        ReflectionHelpers.setField(addResult, "appVisible", true);
+                        ReflectionHelpers.setField(addResult, "inTouchMode", getInTouchMode());
+                        return addResult;
+                    } catch (ClassNotFoundException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+            };
+        }
+    }
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
@@ -765,6 +848,33 @@ public class ChooseLockPasswordTest {
         fragment.onChosenLockSaveFinished(false, null);
 
         assertThat(event.getScreenInfos()).hasSize(1);
+    }
+
+    @Test
+    public void onChosenLockSaveFinished_withoutOnboardingHelper_preservesGatekeeperResultData() {
+        Intent intent = new IntentBuilder(application)
+                .setUserId(UserHandle.myUserId())
+                .setRequestGatekeeperPasswordHandle(true)
+                .build();
+
+        ChooseLockPassword activity = Robolectric.buildActivity(ChooseLockPassword.class, intent)
+                .setup().get();
+        ChooseLockPasswordFragment fragment = (ChooseLockPasswordFragment)
+                activity.getSupportFragmentManager().findFragmentById(R.id.main_content);
+        assertThat(fragment.mOnboardingHelper).isNull();
+
+        Intent resultData = new Intent();
+        resultData.putExtra(ChooseLockSettingsHelper.EXTRA_KEY_GK_PW_HANDLE, 987654321L);
+
+        fragment.onChosenLockSaveFinished(false, resultData);
+
+        assertThat(shadowOf(activity).getResultCode())
+                .isEqualTo(ChooseLockPattern.RESULT_FINISHED);
+        Intent activityResult = shadowOf(activity).getResultIntent();
+        assertThat(activityResult).isNotNull();
+        assertThat(activityResult.getLongExtra(
+                ChooseLockSettingsHelper.EXTRA_KEY_GK_PW_HANDLE, 0L))
+                .isEqualTo(987654321L);
     }
 
     @Test
