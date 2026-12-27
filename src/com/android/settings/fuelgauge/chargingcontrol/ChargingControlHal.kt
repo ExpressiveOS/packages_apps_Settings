@@ -36,6 +36,7 @@ object ChargingControlHal {
     const val KEY_ENABLED = "eos_charging_control_enabled"
     const val KEY_LIMIT = "eos_charging_control_limit"
     const val KEY_BYPASS = "eos_charging_control_bypass"
+    const val KEY_ENABLED_BY_TILE = "eos_charging_control_enabled_by_tile"
 
     const val MIN_LIMIT_PERCENT = 50
     const val MAX_LIMIT_PERCENT = 95
@@ -140,6 +141,15 @@ object ChargingControlHal {
         ) != 0
     }
 
+    fun isEnabledByTile(context: Context): Boolean {
+        return Settings.Secure.getIntForUser(
+            context.contentResolver,
+            KEY_ENABLED_BY_TILE,
+            0,
+            UserHandle.USER_CURRENT,
+        ) != 0
+    }
+
     fun clampLimit(percent: Int): Int {
         val clamped = percent.coerceIn(MIN_LIMIT_PERCENT, MAX_LIMIT_PERCENT)
         val steps = (clamped - MIN_LIMIT_PERCENT + LIMIT_STEP / 2) / LIMIT_STEP
@@ -155,9 +165,10 @@ object ChargingControlHal {
         if (!isStockChargingOptimizationActive(context)) {
             return false
         }
-        val wasEnabled = isEnabled(context) || isBypassEnabled(context)
+        val wasEnabled = isEnabled(context) || isBypassEnabled(context) || isEnabledByTile(context)
         if (wasEnabled) {
             val cr = context.contentResolver
+            Settings.Secure.putIntForUser(cr, KEY_ENABLED_BY_TILE, 0, UserHandle.USER_CURRENT)
             Settings.Secure.putIntForUser(cr, KEY_ENABLED, 0, UserHandle.USER_CURRENT)
             Settings.Secure.putIntForUser(cr, KEY_BYPASS, 0, UserHandle.USER_CURRENT)
             Log.i(TAG, "Stock 80% Charging Optimization active; yielded custom Charging Control")
@@ -217,7 +228,7 @@ object ChargingControlHal {
                 if (effectiveBypass) {
                     applyBypassLocked(context, hal, mode)
                 } else {
-                    if (supportsToggle(mode)) {
+                    if (supportsHardwareBypass(mode) || supportsToggle(mode)) {
                         hal.setChargingEnabled(true)
                     }
                     if (supportsLimit(mode)) {
@@ -251,6 +262,7 @@ object ChargingControlHal {
                 )
             }
 
+            Settings.Secure.putIntForUser(cr, KEY_ENABLED_BY_TILE, 0, UserHandle.USER_CURRENT)
             Settings.Secure.putIntForUser(cr, KEY_ENABLED, 1, UserHandle.USER_CURRENT)
             Settings.Secure.putIntForUser(cr, KEY_LIMIT, clampedLimit, UserHandle.USER_CURRENT)
             Settings.Secure.putIntForUser(
@@ -268,6 +280,7 @@ object ChargingControlHal {
             )
         }
 
+        Settings.Secure.putIntForUser(cr, KEY_ENABLED_BY_TILE, 0, UserHandle.USER_CURRENT)
         Settings.Secure.putIntForUser(cr, KEY_ENABLED, 0, UserHandle.USER_CURRENT)
         Settings.Secure.putIntForUser(cr, KEY_BYPASS, 0, UserHandle.USER_CURRENT)
         Settings.Secure.putIntForUser(cr, KEY_LIMIT, clampedLimit, UserHandle.USER_CURRENT)
@@ -284,7 +297,7 @@ object ChargingControlHal {
         }
 
         val restored = try {
-            if (supportsToggle(mode)) {
+            if (supportsHardwareBypass(mode) || supportsToggle(mode)) {
                 hal.setChargingEnabled(true)
             }
             if (supportsLimit(mode)) {
@@ -321,9 +334,21 @@ object ChargingControlHal {
             return
         }
         val cr = context.contentResolver
+        val wasEnabledByTile = isEnabledByTile(context)
         Settings.Secure.putIntForUser(cr, KEY_BYPASS, 0, UserHandle.USER_CURRENT)
+        Settings.Secure.putIntForUser(cr, KEY_ENABLED_BY_TILE, 0, UserHandle.USER_CURRENT)
         if (isStockChargingOptimizationActive(context)) {
             reconcileWithStockOptimization(context)
+            return
+        }
+        if (wasEnabledByTile) {
+            val result = applyState(
+                context = context,
+                enabled = false,
+                limitPercent = getLimitPercent(context),
+                bypassEnabled = false,
+            )
+            Log.i(TAG, "Cleared transient bypass-tile charging control state on boot applied=${result.applied}")
             return
         }
         if (!isEnabled(context)) {
