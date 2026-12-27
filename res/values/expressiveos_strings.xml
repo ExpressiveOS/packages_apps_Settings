@@ -65,7 +65,7 @@
     <string name="app_lock_timeout_title">Auto lock timeout</string>
     <string name="app_lock_title">App lock</string>
     <string name="app_volume">App volume</string>
-    <string name="app_volume_summary">Show per-app volume button into volume dialog</string>
+    <string name="app_volume_summary">Show per-app volume button in the volume dialog</string>
     <string name="app_volume_title">Per-app volume control</string>
     <string name="auto_brightness_one_shot_summary">Brightness adjustment will only occur at the moment the screen is turned on</string>
     <string name="auto_brightness_one_shot_title">One shot auto-brightness</string>
@@ -350,4 +350,36 @@
     <!-- About phone logo community affordance -->
     <string name="expressiveos_logo_community_hint">ExpressiveOS community</string>
     <string name="expressiveos_logo_content_description">ExpressiveOS logo. Opens the ExpressiveOS community on Telegram.</string>
+
+    <!-- Volume panel on left -->
+    <string name="volume_panel_on_left_title">Show volume panel on left</string>
+    <string name="volume_panel_on_left_summary">Display the volume dialog on the left side of the screen</string>
+
+    <!-- Volume key cursor control -->
+    <string name="volume_key_cursor_control_title">Volume key cursor control</string>
+    <string name="volume_key_cursor_control_off">Disabled</string>
+    <string name="volume_key_cursor_control_on">Volume up/down moves cursor left/right</string>
+    <string name="volume_key_cursor_control_on_reverse">Volume up/down moves cursor right/left</string>
+
+    <!-- Charging control -->
+    <string name="charging_control_title">Charging control</string>
+    <string name="keywords_charging_control">charging control, charge limit, bypass charging, battery health</string>
+    <string name="charging_control_intro">Limit maximum charge level or pause battery charging while plugged in to help reduce battery wear.</string>
+    <string name="charging_control_enable_title">Use charging control</string>
+    <string name="charging_control_limit_default_title">Charging limit</string>
+    <string xmlns:ns0="urn:oasis:names:tc:xliff:document:1.2" name="charging_control_limit_title">Stop charging at <ns0:g id="percent" example="80%">%1$s</ns0:g></string>
+    <string name="charging_control_limit_summary">Stop charging once battery reaches the selected percentage</string>
+    <string name="charging_control_bypass_title">Bypass charging</string>
+    <string name="charging_control_bypass_summary">Power the device from the charger without charging the battery</string>
+    <string name="charging_control_bypass_limit_summary">Hold battery at its current level while plugged in</string>
+    <string name="charging_control_summary_off">Off</string>
+    <string name="charging_control_summary_stock_active">Off (80% charging optimization active)</string>
+    <string name="charging_control_summary_bypass">Bypass charging active</string>
+    <string xmlns:ns0="urn:oasis:names:tc:xliff:document:1.2" name="charging_control_summary_limit">Limit to <ns0:g id="percent" example="80%">%1$s</ns0:g></string>
+    <string name="charging_control_conflict_stock_active_title">Charging optimization is active</string>
+    <string name="charging_control_conflict_stock_active_summary">Built-in 80% Charging Optimization is currently on. Turning on Charging control will disable it automatically so the two controllers do not conflict.</string>
+    <string name="charging_control_conflict_stock_disabled_title">80% charging optimization turned off</string>
+    <string name="charging_control_conflict_stock_disabled_summary">Built-in 80% Charging Optimization was disabled automatically so Charging control has exclusive control over your charger.</string>
+    <string name="charging_control_apply_failed">Unable to apply charging control setting</string>
+    <string name="charging_control_footer">Turning Charging control off restores normal 100% charging. Bypass charging automatically resets after a reboot so your device can charge normally.</string>
 </resources>

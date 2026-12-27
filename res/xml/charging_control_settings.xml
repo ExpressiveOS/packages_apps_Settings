@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The ExpressiveOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:settings="http://schemas.android.com/apk/res-auto"
+    android:key="charging_control_screen"
+    android:title="@string/charging_control_title">
+
+    <com.android.settingslib.widget.TopIntroPreference
+        android:key="charging_control_intro"
+        android:title="@string/charging_control_intro"
+        settings:searchable="false" />
+
+    <com.android.settingslib.widget.BannerMessagePreference
+        android:key="charging_control_conflict_banner"
+        android:title="@string/charging_control_conflict_stock_active_title"
+        android:summary="@string/charging_control_conflict_stock_active_summary"
+        settings:attentionLevel="medium"
+        settings:isPreferenceVisible="false"
+        settings:searchable="false" />
+
+    <com.android.settingslib.widget.MainSwitchPreference
+        android:key="charging_control_enabled"
+        android:title="@string/charging_control_enable_title"
+        android:persistent="false" />
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="charging_control_options_category">
+
+        <com.android.settingslib.widget.SliderPreference
+            android:key="charging_control_limit"
+            android:title="@string/charging_control_limit_default_title"
+            android:summary="@string/charging_control_limit_summary"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
+            android:key="charging_control_bypass"
+            android:title="@string/charging_control_bypass_title"
+            android:summary="@string/charging_control_bypass_summary"
+            android:persistent="false" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <com.android.settingslib.widget.FooterPreference
+        android:key="charging_control_footer"
+        android:title="@string/charging_control_footer"
+        settings:searchable="false" />
+
+</PreferenceScreen>
