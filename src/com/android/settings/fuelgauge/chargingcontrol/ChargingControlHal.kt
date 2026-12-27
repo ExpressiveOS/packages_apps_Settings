@@ -28,7 +28,9 @@ import vendor.expressiveos.health.IChargingControl
 object ChargingControlHal {
 
     private const val TAG = "ChargingControlHal"
-    private const val INSTANCE = "${IChargingControl.DESCRIPTOR}/default"
+    // IChargingControl.DESCRIPTOR uses runtime String.replace('$', '.') in generated AIDL,
+    // so INSTANCE must be a runtime val rather than const val (avoids K2 kapt IR crash).
+    private val INSTANCE = "${IChargingControl.DESCRIPTOR}/default"
 
     const val KEY_CHARGE_OPTIMIZATION_MODE = Settings.Secure.CHARGE_OPTIMIZATION_MODE
     const val KEY_ENABLED = "eos_charging_control_enabled"
