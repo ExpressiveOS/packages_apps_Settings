@@ -142,6 +142,7 @@ android_library {
         "com.android.text.flags-aconfig-java",
 
         // ExpressiveOS dependencies
+        "vendor.expressiveos.health-V1-java",
         "vendor.expressiveos.touch-V1-java",
         "androidx.room_room-runtime",
 

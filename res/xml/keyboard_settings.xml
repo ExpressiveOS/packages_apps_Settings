@@ -37,6 +37,15 @@
             android:title="@string/ime_switcher_button_in_navbar_title"
             android:summary="@string/ime_switcher_button_in_navbar_summary"
             settings:controller="com.android.settings.inputmethod.ImeSwitcherButtonInNavBarPreferenceController"/>
+
+        <ListPreference
+            android:key="volume_key_cursor_control"
+            android:title="@string/volume_key_cursor_control_title"
+            android:dialogTitle="@string/volume_key_cursor_control_title"
+            android:entries="@array/volume_key_cursor_control_entries"
+            android:entryValues="@array/volume_key_cursor_control_values"
+            android:persistent="false"
+            settings:controller="com.android.settings.inputmethod.VolumeKeyCursorControlPreferenceController"/>
     </PreferenceCategory>
 
     <PreferenceCategory

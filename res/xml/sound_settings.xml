@@ -114,6 +114,22 @@
             android:summary="@string/volume_panel_vertical_sliders_summary"
             android:order="-125"
             settings:controller="com.android.settings.notification.VerticalVolumeSlidersPreferenceController"/>
+
+        <!-- Per-app volume control -->
+        <SwitchPreferenceCompat
+            android:key="show_app_volume"
+            android:title="@string/app_volume_title"
+            android:summary="@string/app_volume_summary"
+            android:order="-124"
+            settings:controller="com.android.settings.notification.ShowAppVolumePreferenceController"/>
+
+        <!-- Volume panel on left -->
+        <SwitchPreferenceCompat
+            android:key="volume_panel_on_left"
+            android:title="@string/volume_panel_on_left_title"
+            android:summary="@string/volume_panel_on_left_summary"
+            android:order="-123"
+            settings:controller="com.android.settings.notification.VolumePanelOnLeftPreferenceController"/>
     </com.android.settingslib.widget.UntitledPreferenceCategory>
 
     <!-- Vibrations and haptics category -->

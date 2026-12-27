@@ -82,6 +82,8 @@ open class SoundScreen : PreferenceScreenMixin, PreferenceIconProvider {
                     +AlarmVolumePreference(audioHelper) order -140
                     +AssistantVolumePreference(audioHelper) order -130
                     +VerticalVolumeSlidersPreference() order -125
+                    +ShowAppVolumePreference() order -124
+                    +VolumePanelOnLeftPreference() order -123
                 }
             +PreferenceCategory(
                 key = AUDIO_CATEGORY,
