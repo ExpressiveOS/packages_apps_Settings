@@ -44,14 +44,16 @@ class ChargingControlFragment : SettingsPreferenceFragment() {
 
     private var supportedMode: Int = 0
     private var recentlyDisabledStockOptimization: Boolean = false
+    private var isApplyingState: Boolean = false
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val halExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "EosChargingControlUi").apply { isDaemon = true }
     }
 
-    private val stockOptimizationObserver = object : ContentObserver(mainHandler) {
+    private val chargingSettingsObserver = object : ContentObserver(mainHandler) {
         override fun onChange(selfChange: Boolean) {
+            if (isApplyingState) return
             val ctx = context ?: return
             if (ChargingControlHal.isStockChargingOptimizationActive(ctx)) {
                 recentlyDisabledStockOptimization = false
@@ -138,17 +140,33 @@ class ChargingControlFragment : SettingsPreferenceFragment() {
     override fun onStart() {
         super.onStart()
         val ctx = context ?: return
-        ctx.contentResolver.registerContentObserver(
+        val cr = ctx.contentResolver
+        cr.registerContentObserver(
             Settings.Secure.getUriFor(ChargingControlHal.KEY_CHARGE_OPTIMIZATION_MODE),
             false,
-            stockOptimizationObserver,
+            chargingSettingsObserver,
+        )
+        cr.registerContentObserver(
+            Settings.Secure.getUriFor(ChargingControlHal.KEY_ENABLED),
+            false,
+            chargingSettingsObserver,
+        )
+        cr.registerContentObserver(
+            Settings.Secure.getUriFor(ChargingControlHal.KEY_LIMIT),
+            false,
+            chargingSettingsObserver,
+        )
+        cr.registerContentObserver(
+            Settings.Secure.getUriFor(ChargingControlHal.KEY_BYPASS),
+            false,
+            chargingSettingsObserver,
         )
         ChargingControlHal.reconcileWithStockOptimization(ctx)
         refreshUi()
     }
 
     override fun onStop() {
-        context?.contentResolver?.unregisterContentObserver(stockOptimizationObserver)
+        context?.contentResolver?.unregisterContentObserver(chargingSettingsObserver)
         super.onStop()
     }
 
@@ -164,15 +182,27 @@ class ChargingControlFragment : SettingsPreferenceFragment() {
         bypassEnabled: Boolean,
     ) {
         val appContext = context?.applicationContext ?: return
+        isApplyingState = true
         setControlsEnabled(false)
         halExecutor.execute {
-            val result = ChargingControlHal.applyState(
-                context = appContext,
-                enabled = enabled,
-                limitPercent = limitPercent,
-                bypassEnabled = bypassEnabled,
-            )
+            val result = try {
+                ChargingControlHal.applyState(
+                    context = appContext,
+                    enabled = enabled,
+                    limitPercent = limitPercent,
+                    bypassEnabled = bypassEnabled,
+                )
+            } catch (e: RuntimeException) {
+                ChargingControlHal.ApplyResult(
+                    applied = false,
+                    disabledStockOptimization = false,
+                    enabled = ChargingControlHal.isEnabled(appContext),
+                    limitPercent = ChargingControlHal.getLimitPercent(appContext),
+                    bypassEnabled = ChargingControlHal.isBypassEnabled(appContext),
+                )
+            }
             mainHandler.post {
+                isApplyingState = false
                 if (!isAdded || context == null) return@post
                 if (result.disabledStockOptimization) {
                     recentlyDisabledStockOptimization = true
