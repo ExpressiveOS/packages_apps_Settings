@@ -19,6 +19,12 @@
     xmlns:settings="http://schemas.android.com/apk/res-auto"
     android:title="@string/privacy_settings_title">
 
+    <!-- Select active backup provider when multiple transports (e.g. Google & Seedvault) exist -->
+    <ListPreference
+        android:key="backup_provider"
+        android:title="@string/backup_provider_title"
+        android:dialogTitle="@string/backup_provider_title" />
+
     <!-- Backup settings provided by the backup transport or the default settings -->
     <Preference
         android:key="backup_settings" />
