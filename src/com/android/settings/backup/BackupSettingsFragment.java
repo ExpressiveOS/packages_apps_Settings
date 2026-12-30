@@ -64,7 +64,11 @@ public class BackupSettingsFragment extends DashboardFragment {
     @Override
     protected List<AbstractPreferenceController> createPreferenceControllers(Context context) {
         final List<AbstractPreferenceController> controllers = new ArrayList<>();
-        controllers.add(new BackupSettingsPreferenceController(context));
+        final BackupSettingsPreferenceController backupSettingsController =
+                new BackupSettingsPreferenceController(context);
+        controllers.add(new BackupProviderPreferenceController(
+                context, backupSettingsController::refresh));
+        controllers.add(backupSettingsController);
         return controllers;
     }
 

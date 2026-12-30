@@ -19,26 +19,44 @@ package com.android.settings.backup;
 
 import android.app.backup.BackupManager;
 import android.app.backup.IBackupManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.settings.R;
 import com.android.settings.Settings.PrivacySettingsActivity;
 
 import java.net.URISyntaxException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Helper class for {@link UserBackupSettingsActivity} that interacts with {@link IBackupManager}.
  */
 public class BackupSettingsHelper {
     private static final String TAG = "BackupSettingsHelper";
+
+    public static final class BackupTransportOption {
+        @NonNull public final String transportName;
+        @NonNull public final CharSequence label;
+
+        public BackupTransportOption(@NonNull String transportName, @NonNull CharSequence label) {
+            this.transportName = transportName;
+            this.label = label;
+        }
+    }
 
     private IBackupManager mBackupManager = IBackupManager.Stub.asInterface(
             ServiceManager.getService(Context.BACKUP_SERVICE));
@@ -190,7 +208,9 @@ public class BackupSettingsHelper {
         return null;
     }
 
-    /** Checks if backup service is enabled for this user. */
+    /**
+     * Checks if backup service is enabled for this user.
+     */
     public boolean isBackupServiceActive() {
         boolean backupOkay;
         try {
@@ -201,6 +221,87 @@ public class BackupSettingsHelper {
             backupOkay = false;
         }
         return backupOkay;
+    }
+
+    /**
+     * Returns all installed backup transports that expose a resolvable settings UI.
+     */
+    @NonNull
+    public List<BackupTransportOption> getAvailableBackupTransports() {
+        if (mBackupManager == null) {
+            return Collections.emptyList();
+        }
+        try {
+            String[] transports = mBackupManager.listAllTransports();
+            if (transports == null || transports.length == 0) {
+                return Collections.emptyList();
+            }
+            PackageManager pm = mContext.getPackageManager();
+            int userId = UserHandle.myUserId();
+            List<BackupTransportOption> result = new ArrayList<>();
+            for (String transport : transports) {
+                if (TextUtils.isEmpty(transport)) {
+                    continue;
+                }
+                Intent intent = mBackupManager.getDataManagementIntent(transport);
+                if (intent == null) {
+                    continue;
+                }
+                ComponentName resolved = intent.resolveActivity(pm);
+                if (resolved == null) {
+                    continue;
+                }
+                CharSequence label = mBackupManager.getDataManagementLabelForUser(userId, transport);
+                if (TextUtils.isEmpty(label)) {
+                    try {
+                        ActivityInfo info = pm.getActivityInfo(resolved, 0);
+                        label = info.loadLabel(pm);
+                    } catch (PackageManager.NameNotFoundException ignored) {
+                        // Fall back to transport name below.
+                    }
+                }
+                if (TextUtils.isEmpty(label)) {
+                    label = transport;
+                }
+                result.add(new BackupTransportOption(transport, label));
+            }
+            return result;
+        } catch (RemoteException e) {
+            Log.e(TAG, "Error listing backup transports", e);
+            return Collections.emptyList();
+        }
+    }
+
+    /**
+     * Returns true when more than one user-configurable backup provider is available.
+     */
+    public boolean hasMultipleBackupTransports() {
+        return getAvailableBackupTransports().size() > 1;
+    }
+
+    @Nullable
+    public String getCurrentTransport() {
+        if (mBackupManager == null) {
+            return null;
+        }
+        try {
+            return mBackupManager.getCurrentTransport();
+        } catch (RemoteException e) {
+            Log.e(TAG, "Error getting current backup transport", e);
+            return null;
+        }
+    }
+
+    public boolean selectBackupTransport(@NonNull String transport) {
+        if (mBackupManager == null || TextUtils.isEmpty(transport)) {
+            return false;
+        }
+        try {
+            return mBackupManager.selectBackupTransport(transport) != null;
+        } catch (RemoteException e) {
+            Log.e(TAG, "Error selecting backup transport " + transport, e);
+            return false;
+        }
     }
 
     @VisibleForTesting

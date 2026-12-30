@@ -36,9 +36,16 @@ public class BackupSettingsPreferenceController extends AbstractPreferenceContro
     private Intent mManufacturerIntent;
     private String mManufacturerLabel;
 
+    private Preference mBackupSettingsPreference;
+    private Preference mManufacturerSettingsPreference;
+
     public BackupSettingsPreferenceController(Context context) {
         super(context);
-        BackupSettingsHelper settingsHelper = new BackupSettingsHelper(context);
+        loadBackupSettings();
+    }
+
+    private void loadBackupSettings() {
+        BackupSettingsHelper settingsHelper = new BackupSettingsHelper(mContext);
         mBackupSettingsIntent = settingsHelper.getIntentForBackupSettings();
         mBackupSettingsTitle = settingsHelper.getLabelForBackupSettings();
         mBackupSettingsSummary = settingsHelper.getSummaryForBackupSettings();
@@ -48,13 +55,31 @@ public class BackupSettingsPreferenceController extends AbstractPreferenceContro
 
     @Override
     public void displayPreference(PreferenceScreen screen) {
-        Preference backupSettings = screen.findPreference(BACKUP_SETTINGS);
-        Preference manufacturerSettings = screen.findPreference(MANUFACTURER_SETTINGS);
-        backupSettings.setIntent(mBackupSettingsIntent);
-        backupSettings.setTitle(mBackupSettingsTitle);
-        backupSettings.setSummary(mBackupSettingsSummary);
-        manufacturerSettings.setIntent(mManufacturerIntent);
-        manufacturerSettings.setTitle(mManufacturerLabel);
+        mBackupSettingsPreference = screen.findPreference(BACKUP_SETTINGS);
+        mManufacturerSettingsPreference = screen.findPreference(MANUFACTURER_SETTINGS);
+        bindPreferences();
+    }
+
+    public void refresh() {
+        loadBackupSettings();
+        bindPreferences();
+    }
+
+    private void bindPreferences() {
+        if (mBackupSettingsPreference != null) {
+            mBackupSettingsPreference.setIntent(mBackupSettingsIntent);
+            mBackupSettingsPreference.setTitle(mBackupSettingsTitle);
+            mBackupSettingsPreference.setSummary(mBackupSettingsSummary);
+        }
+        if (mManufacturerSettingsPreference != null) {
+            if (mManufacturerIntent == null) {
+                mManufacturerSettingsPreference.setVisible(false);
+            } else {
+                mManufacturerSettingsPreference.setVisible(true);
+                mManufacturerSettingsPreference.setIntent(mManufacturerIntent);
+                mManufacturerSettingsPreference.setTitle(mManufacturerLabel);
+            }
+        }
     }
 
     /**

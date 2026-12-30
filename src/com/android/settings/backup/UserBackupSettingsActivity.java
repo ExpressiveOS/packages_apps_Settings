@@ -16,17 +16,16 @@
 
 package com.android.settings.backup;
 
+import android.app.settings.SettingsEnums;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.util.Log;
 
-import androidx.annotation.VisibleForTesting;
-import androidx.fragment.app.FragmentManager;
-
 import com.android.settings.R;
 import com.android.settings.SettingsActivity;
+import com.android.settings.core.SubSettingLauncher;
 import com.android.settings.search.BaseSearchIndexProvider;
 import com.android.settingslib.search.Indexable;
 import com.android.settingslib.search.SearchIndexable;
@@ -48,7 +47,6 @@ import java.util.List;
 @SearchIndexable
 public class UserBackupSettingsActivity extends SettingsActivity implements Indexable {
     private static final String TAG = "BackupSettingsActivity";
-    private FragmentManager mFragmentManager;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -59,9 +57,10 @@ public class UserBackupSettingsActivity extends SettingsActivity implements Inde
 
         BackupSettingsHelper backupHelper = new BackupSettingsHelper(this);
 
-        if (!backupHelper.isBackupProvidedByManufacturer()) {
-            // If manufacturer specific backup settings are not provided then launch
-            // the backup settings provided by backup transport or the default one directly.
+        if (!backupHelper.isBackupProvidedByManufacturer()
+                && !backupHelper.hasMultipleBackupTransports()) {
+            // If manufacturer specific backup settings are not provided and only a single
+            // user-configurable transport is present, launch its backup settings directly.
             if (Log.isLoggable(TAG, Log.DEBUG)) {
                 Log.d(TAG,
                         "No manufacturer settings found, launching the backup settings directly");
@@ -84,15 +83,14 @@ public class UserBackupSettingsActivity extends SettingsActivity implements Inde
             finish();
         } else {
             if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Log.d(TAG, "Manufacturer provided backup settings, showing the preference screen");
+                Log.d(TAG, "Showing backup settings fragment");
             }
-            // mFragmentManager can be set by {@link #setFragmentManager()} for testing
-            if (mFragmentManager == null) {
-                mFragmentManager = getSupportFragmentManager();
-            }
-            mFragmentManager.beginTransaction()
-                    .replace(android.R.id.content, new BackupSettingsFragment())
-                    .commit();
+            new SubSettingLauncher(this)
+                    .setDestination(BackupSettingsFragment.class.getName())
+                    .setTitleRes(R.string.privacy_settings_title)
+                    .setSourceMetricsCategory(SettingsEnums.BACKUP_SETTINGS)
+                    .launch();
+            finish();
         }
     }
 
@@ -132,9 +130,4 @@ public class UserBackupSettingsActivity extends SettingsActivity implements Inde
                     return keys;
                 }
             };
-
-    @VisibleForTesting
-    void setFragmentManager(FragmentManager fragmentManager) {
-        mFragmentManager = fragmentManager;
-    }
 }

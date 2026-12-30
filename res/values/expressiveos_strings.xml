@@ -351,6 +351,9 @@
     <string name="sandbox_title">Sandbox</string>
     <string name="sandbox_summary">Lock, hide, isolate, and detach apps from Play Store</string>
 
+    <!-- Backup provider selector -->
+    <string name="backup_provider_title">Backup provider</string>
+
     <!-- About phone logo community affordance -->
     <string name="expressiveos_logo_community_hint">ExpressiveOS community</string>
     <string name="expressiveos_logo_content_description">ExpressiveOS logo. Opens the ExpressiveOS community on Telegram.</string>

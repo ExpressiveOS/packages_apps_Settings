@@ -18,11 +18,6 @@ package com.android.settings.backup;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.isA;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Application;
@@ -30,9 +25,9 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 
-import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentTransaction;
+import com.android.settings.R;
+import com.android.settings.SettingsActivity;
+import com.android.settings.SubSettings;
 
 import org.junit.After;
 import org.junit.Before;
@@ -60,11 +55,6 @@ public class UserBackupSettingsActivityTest {
     private ShadowPackageManager mPackageManager;
     private static boolean mIsBackupProvidedByOEM;
 
-    @Mock
-    private FragmentManager mFragmentManager;
-
-    @Mock
-    private FragmentTransaction mFragmentTransaction;
     @Mock
     private static Intent mIntent;
     @Mock
@@ -110,16 +100,35 @@ public class UserBackupSettingsActivityTest {
     public void onCreate_hasManufacturerIntent() {
         mIsBackupProvidedByOEM = true;
 
-        // Fragments are tested separately, so mock out the manager.
-        mActivity.setFragmentManager(mFragmentManager);
-        doReturn(mFragmentTransaction).when(mFragmentTransaction).replace(anyInt(),
-                any(Fragment.class));
-        doReturn(mFragmentTransaction).when(mFragmentManager).beginTransaction();
+        mActivityController.create();
+
+        final Intent startedIntent = Shadows.shadowOf(mApplication).getNextStartedActivity();
+        assertThat(startedIntent).isNotNull();
+        assertThat(startedIntent.getComponent().getClassName())
+                .isEqualTo(SubSettings.class.getName());
+        assertThat(startedIntent.getStringExtra(SettingsActivity.EXTRA_SHOW_FRAGMENT))
+                .isEqualTo(BackupSettingsFragment.class.getName());
+        assertThat(startedIntent.getIntExtra(SettingsActivity.EXTRA_SHOW_FRAGMENT_TITLE_RESID, 0))
+                .isEqualTo(R.string.privacy_settings_title);
+        assertThat(mActivity.isFinishing()).isTrue();
+    }
+
+    @Test
+    public void onCreate_hasMultipleBackupTransports_showsFragment() {
+        mIsBackupProvidedByOEM = false;
+        ShadowBackupSettingsHelper.hasMultipleBackupTransports = true;
 
         mActivityController.create();
 
-        assertThat(Shadows.shadowOf(mApplication).getNextStartedActivity()).isNull();
-        verify(mFragmentTransaction).replace(anyInt(), isA(BackupSettingsFragment.class));
+        final Intent startedIntent = Shadows.shadowOf(mApplication).getNextStartedActivity();
+        assertThat(startedIntent).isNotNull();
+        assertThat(startedIntent.getComponent().getClassName())
+                .isEqualTo(SubSettings.class.getName());
+        assertThat(startedIntent.getStringExtra(SettingsActivity.EXTRA_SHOW_FRAGMENT))
+                .isEqualTo(BackupSettingsFragment.class.getName());
+        assertThat(startedIntent.getIntExtra(SettingsActivity.EXTRA_SHOW_FRAGMENT_TITLE_RESID, 0))
+                .isEqualTo(R.string.privacy_settings_title);
+        assertThat(mActivity.isFinishing()).isTrue();
     }
 
     @Test
@@ -145,6 +154,7 @@ public class UserBackupSettingsActivityTest {
     @Implements(BackupSettingsHelper.class)
     public static class ShadowBackupSettingsHelper {
         static boolean isBackupServiceActive = true;
+        static boolean hasMultipleBackupTransports = false;
 
         @Implementation
         public boolean isBackupServiceActive() {
@@ -161,9 +171,15 @@ public class UserBackupSettingsActivityTest {
             return mIsBackupProvidedByOEM;
         }
 
+        @Implementation
+        public boolean hasMultipleBackupTransports() {
+            return hasMultipleBackupTransports;
+        }
+
         @Resetter
         public static void reset() {
             isBackupServiceActive = true;
+            hasMultipleBackupTransports = false;
         }
     }
 }
