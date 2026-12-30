@@ -84,10 +84,17 @@
         settings:controller="com.android.settings.security.AppLockPreferenceController"/>
 
     <Preference
+        android:key="sandbox_settings"
+        android:title="@string/sandbox_title"
+        android:summary="@string/sandbox_summary"
+        android:order="-993"
+        settings:controller="com.android.settings.applications.SandboxPreferenceController"/>
+
+    <Preference
         android:key="game_settings"
         android:title="@string/game_space_title"
         android:summary="@string/game_space_summary"
-        android:order="-993"
+        android:order="-992"
         settings:controller="com.android.settings.applications.GameSpaceController">
     </Preference>
 

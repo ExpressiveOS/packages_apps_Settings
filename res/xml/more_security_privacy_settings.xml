@@ -156,6 +156,13 @@
         settings:controller="com.android.settings.security.AppLockPreferenceController" />
 
     <Preference
+        android:order="236"
+        android:key="sandbox_settings"
+        android:title="@string/sandbox_title"
+        android:summary="@string/sandbox_summary"
+        settings:controller="com.android.settings.applications.SandboxPreferenceController" />
+
+    <Preference
         android:order="241"
         android:key="manage_device_admin"
         android:title="@string/manage_device_admin"
